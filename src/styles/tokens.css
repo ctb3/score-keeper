@@ -1,0 +1,91 @@
+/* ---------------------------------------------------------------------------
+   Design tokens.
+
+   Ground is a cool ink violet — not felt green, not cream. Gold belongs to
+   exactly two things: the round's wild rank and the winner. Player identity
+   colors come from the deck's suits, minus gold, so nothing competes with it.
+   --------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: dark light;
+
+  /* Type ------------------------------------------------------------------ */
+  --font-display: 'Bricolage Grotesque Variable', system-ui, -apple-system, sans-serif;
+  --font-mono: 'Sometype Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --t-xs: 0.6875rem;
+  --t-sm: 0.8125rem;
+  --t-md: 0.9375rem;
+  --t-lg: 1.125rem;
+  --t-xl: 1.5rem;
+  --t-2xl: 2rem;
+  --t-3xl: 2.75rem;
+
+  /* Space ----------------------------------------------------------------- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+
+  /* Shape ----------------------------------------------------------------- */
+  --r-sm: 0.375rem;
+  --r-md: 0.75rem;
+  --r-lg: 1.25rem;
+  --r-full: 999px;
+
+  --tap: 2.75rem; /* 44px minimum touch target */
+
+  /* Color — dark is the default look --------------------------------------- */
+  --ground: #12101a;
+  --surface: #1c1926;
+  --surface-2: #262232;
+  --line: #322d42;
+  --line-soft: #251f33;
+  --text: #edeaf2;
+  --muted: #8b849c;
+  --gold: #e8a33d;
+  --gold-dim: #7a5518;
+  --gold-ink: #12101a;
+  --danger: #d8465f;
+
+  /* Player identity — deck suits without the gold star, then three extras */
+  --p-1: #d8465f; /* heart */
+  --p-2: #4b7be5; /* diamond */
+  --p-3: #3e9e6b; /* club */
+  --p-4: #9080d8; /* spade */
+  --p-5: #e06a3b; /* ember */
+  --p-6: #2fa8b8; /* teal */
+  --p-7: #cb63a8; /* magenta */
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --focus: 0 0 0 2px var(--ground), 0 0 0 4px var(--gold);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #f2f0f5;
+    --surface: #ffffff;
+    --surface-2: #eae7f0;
+    --line: #d8d3e2;
+    --line-soft: #e6e2ed;
+    --text: #1a1724;
+    --muted: #66607a;
+    --gold: #a86f10;
+    --gold-dim: #e5d3ae;
+    --gold-ink: #ffffff;
+    --danger: #bf2f47;
+
+    --p-1: #bf2f47;
+    --p-2: #2f5cc4;
+    --p-3: #24784b;
+    --p-4: #6152b0;
+    --p-5: #b74d1e;
+    --p-6: #14798a;
+    --p-7: #a2417f;
+
+    --shadow: 0 1px 2px rgb(26 23 36 / 0.06), 0 8px 24px -14px rgb(26 23 36 / 0.24);
+  }
+}
