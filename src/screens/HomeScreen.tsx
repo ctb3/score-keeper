@@ -1,18 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { TOTAL_ROUNDS, playerColor, standings, totals } from '../game/fiveCrowns';
-import { cssVars } from '../lib/style';
+import { TrashIcon } from '../components/TrashIcon';
+import { Trophy } from '../components/Trophy';
+import { rankName, standings, totals } from '../game/fiveCrowns';
+import { gameName } from '../game/games';
 import { useGameLists, useStore } from '../store/gameStore';
 import type { Game } from '../store/types';
-
-const SUITS = [
-  { glyph: '♠', color: 'var(--p-4)' },
-  { glyph: '♦', color: 'var(--p-2)' },
-  { glyph: '♣', color: 'var(--p-3)' },
-  { glyph: '♥', color: 'var(--p-1)' },
-  { glyph: '★', color: 'var(--gold)' },
-];
 
 export function HomeScreen() {
   const { active, finished } = useGameLists();
@@ -22,19 +16,12 @@ export function HomeScreen() {
     <div className="app">
       <main className="screen">
         <div className="hero">
-          <div className="hero__suits" aria-hidden="true">
-            {SUITS.map((suit) => (
-              <span key={suit.glyph} style={{ color: suit.color }}>
-                {suit.glyph}
-              </span>
-            ))}
-          </div>
+          <Trophy size={34} className="hero__mark" />
           <h1 className="hero__title">
             Score
             <br />
             Keeper
           </h1>
-          <p className="eyebrow">5 Crowns · 11 rounds · lowest wins</p>
         </div>
 
         {active.length > 0 && (
@@ -98,41 +85,27 @@ function GameCard({ game }: { game: Game }) {
 
   return (
     <div className="gamecard">
-      <div className="dots" aria-hidden="true">
-        {game.players.map((player) => (
-          <span
-            key={player.id}
-            className="dot"
-            style={cssVars({ '--dot-color': playerColor(player.seat) })}
-          />
-        ))}
-      </div>
       <Link className="gamecard__body" to={to}>
         <span className="gamecard__names">
           {game.players.map((player) => player.name).join(', ')}
         </span>
         <span className="gamecard__meta">{describe(game)}</span>
       </Link>
+      <span className="gamecard__date">{formatDate(game.updatedAt)}</span>
       <button
         className="btn btn--icon"
         onClick={() => setConfirming(true)}
         aria-label={`Delete game with ${game.players.map((player) => player.name).join(', ')}`}
       >
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-          <path
-            d="M3.5 5h11M7 5V3.5h4V5m-6 0 .6 9h6.8l.6-9"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <TrashIcon />
       </button>
     </div>
   );
 }
 
 function describe(game: Game): string {
+  const label = gameName(game.type);
+
   if (game.status === 'finished') {
     const totalByPlayer = totals(game);
     const winners = game.winnerIds
@@ -140,12 +113,31 @@ function describe(game: Game): string {
       .filter(Boolean);
     const score = game.winnerIds[0] ? totalByPlayer[game.winnerIds[0]] : undefined;
 
-    if (winners.length > 1) return `${winners.join(' & ')} tied · ${score}`;
-    return `${winners[0] ?? 'Nobody'} won · ${score}`;
+    if (winners.length > 1) return `${label} · ${winners.join(' & ')} tied · ${score}`;
+    return `${label} · ${winners[0] ?? 'Nobody'} won · ${score}`;
   }
 
-  if (game.rounds.length === 0) return `Not started · ${game.players.length} players`;
+  if (game.rounds.length === 0) return `${label} · not started`;
 
   const leader = standings(game)[0];
-  return `Round ${game.rounds.length + 1} of ${TOTAL_ROUNDS} · ${leader?.name} leads`;
+  return `${label} · on the ${rankName(game.rounds.length)} · ${leader?.name} leads`;
+}
+
+/** Recent games get a word; older ones get a date. */
+function formatDate(timestamp: number): string {
+  const when = new Date(timestamp);
+  const today = new Date();
+  const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+  if (sameDay(when, today)) return 'Today';
+
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+  if (sameDay(when, yesterday)) return 'Yesterday';
+
+  return when.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(when.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }),
+  });
 }

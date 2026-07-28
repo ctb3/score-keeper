@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 
 import { TopBar } from '../components/TopBar';
-import { TOTAL_ROUNDS, handSize, wildRank } from '../game/fiveCrowns';
+import { TOTAL_ROUNDS, handSize, roundDetail, roundTitle } from '../game/fiveCrowns';
 import { useGame, useStore } from '../store/gameStore';
 import { useRoundDraft } from '../store/useRoundDraft';
 import type { Game } from '../store/types';
@@ -58,13 +58,8 @@ function EntryBody({ game }: { game: Game }) {
   return (
     <div className="app">
       <TopBar
-        title={`Round ${roundIndex + 1}`}
-        subtitle={
-          <>
-            <strong style={{ color: 'var(--gold)' }}>{wildRank(roundIndex)}s wild</strong> ·{' '}
-            {handSize(roundIndex)} cards
-          </>
-        }
+        title={roundTitle(roundIndex)}
+        subtitle={roundDetail(roundIndex)}
         back={`/g/${game.id}`}
         backLabel="Back to scores"
         actions={

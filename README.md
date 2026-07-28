@@ -15,6 +15,12 @@ npm run build    # type check + production build + service worker
 npm run preview  # serve the build, for install and offline checks
 ```
 
+## Rounds are named, not numbered
+
+Players call a round by its wild rank — "the 5s", "the Jacks" — and never by its
+number, because round 3 is the one with 5s wild. So the app leads with the rank
+and keeps the count as supporting detail: **5s wild**, `5 cards · round 3 of 11`.
+
 ## How 5 Crowns scores
 
 Eleven rounds. Round *n* deals *n+2* cards, and the rank matching the hand size
@@ -43,11 +49,13 @@ Leaving a field blank scores 0.
 
 | Path | What lives there |
 | --- | --- |
+| `src/game/games.ts` | The registry of playable games, offered in setup. |
 | `src/game/fiveCrowns.ts` | Every rule and derived number. Pure, no React. |
 | `src/store/gameStore.ts` | Zustand store persisted to `localStorage` under `score-keeper/v1`. |
 | `src/store/useRoundDraft.ts` | The round being entered, shared by both entry modes. |
 | `src/screens/` | One file per screen. |
-| `src/components/CrownRail.tsx` | The eleven-round rail under the header. |
+| `src/components/RoundRail.tsx` | The eleven-round rail under the header. |
+| `src/components/RoundTable.tsx` | Every round, always on screen, editable in place. |
 | `src/styles/tokens.css` | Palette, type scale, spacing. Start here to restyle. |
 
 Totals, standings, the current round and the winner are always derived from
@@ -56,7 +64,8 @@ fixes everything downstream on its own.
 
 ## Adding a second game
 
-Deliberately not built yet — 5 Crowns is hardcoded. The seam is
-`src/game/fiveCrowns.ts`: the screens read rounds, wild ranks, and totals only
-through it, so a second game means a sibling module with the same shape plus a
-game picker in setup.
+5 Crowns is still the only implementation, but every saved game records its
+`type` and setup already asks which game you're playing. A second entry means a
+sibling of `fiveCrowns.ts` with the same shape, an entry in `GAMES`, and
+whatever setup that game needs — teams with players on them, say, instead of a
+flat roster in deal order.

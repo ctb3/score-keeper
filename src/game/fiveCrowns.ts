@@ -45,9 +45,26 @@ export function wildRank(roundIndex: number): Rank {
   return rank;
 }
 
-/** "Round 4 · 6s wild · 6 cards" */
-export function roundLabel(roundIndex: number): string {
-  return `Round ${roundIndex + 1} · ${wildRank(roundIndex)}s wild · ${handSize(roundIndex)} cards`;
+const RANK_NAMES: Partial<Record<Rank, string>> = { J: 'Jacks', Q: 'Queens', K: 'Kings' };
+
+/**
+ * What players actually call a round: "the 5s", "the Jacks". Counting rounds
+ * instead ("round 3") is a constant translation step at the table, because
+ * round 3 is the one with 5s wild.
+ */
+export function rankName(roundIndex: number): string {
+  const rank = wildRank(roundIndex);
+  return RANK_NAMES[rank] ?? `${rank}s`;
+}
+
+/** Headline for a round: "5s wild". */
+export function roundTitle(roundIndex: number): string {
+  return `${rankName(roundIndex)} wild`;
+}
+
+/** The supporting line, where the count still earns its place: how much is left. */
+export function roundDetail(roundIndex: number): string {
+  return `${handSize(roundIndex)} cards · round ${roundIndex + 1} of ${TOTAL_ROUNDS}`;
 }
 
 /**
@@ -153,8 +170,12 @@ export function winnerIds(game: Game): PlayerId[] {
     .map((player) => player.id);
 }
 
-/** Seven identity colors: the deck's suits minus gold, which is reserved. */
-const PLAYER_COLOR_COUNT = 7;
+/**
+ * Identity colors, starting from the deck's suits minus gold, which is reserved
+ * for the round in play and the winner. Twelve of them, cycled, so the table can
+ * be any size.
+ */
+const PLAYER_COLOR_COUNT = 12;
 
 export function playerColor(seat: number): string {
   return `var(--p-${(seat % PLAYER_COLOR_COUNT) + 1})`;

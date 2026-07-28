@@ -1,3 +1,5 @@
+import type { GameTypeId } from '../game/games';
+
 export type PlayerId = string;
 
 export interface Player {
@@ -18,6 +20,8 @@ export type GameStatus = 'active' | 'finished';
 
 export interface Game {
   id: string;
+  /** Which game's rules this is scored by. Only '5 crowns' exists so far. */
+  type: GameTypeId;
   createdAt: number;
   updatedAt: number;
   players: Player[];

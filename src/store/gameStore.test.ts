@@ -135,6 +135,50 @@ describe('the draft', () => {
   });
 });
 
+describe('the game type', () => {
+  beforeEach(reset);
+
+  it('records what is being played and defaults to 5 Crowns', () => {
+    const id = store().createGame(['Dana', 'Ravi']);
+    expect(store().games[id]?.type).toBe('five-crowns');
+  });
+
+  it('carries the type into a rematch', () => {
+    const first = store().createGame(['Dana', 'Ravi'], 'five-crowns');
+    const second = store().playAgain(first);
+    expect(store().games[second!]?.type).toBe('five-crowns');
+  });
+
+  it('gives games saved before types existed the 5 Crowns type', () => {
+    // A v1 payload, as written by the first shipped version.
+    const v1 = {
+      state: {
+        games: {
+          old: {
+            id: 'old',
+            createdAt: 1,
+            updatedAt: 1,
+            players: [{ id: 'a', name: 'Dana', seat: 0 }],
+            rounds: [],
+            status: 'active',
+            winnerIds: [],
+          },
+        },
+        settings: { entryMode: 'keypad' },
+        draft: null,
+        recentNames: ['Dana'],
+      },
+      version: 1,
+    };
+    localStorage.setItem('score-keeper/v1', JSON.stringify(v1));
+
+    return useStore.persist.rehydrate()?.then(() => {
+      expect(store().games.old?.type).toBe('five-crowns');
+      expect(store().games.old?.players[0]?.name).toBe('Dana');
+    });
+  });
+});
+
 describe('the game list', () => {
   beforeEach(reset);
 

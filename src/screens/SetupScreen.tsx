@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom';
 
 import { TopBar } from '../components/TopBar';
 import { playerColor } from '../game/fiveCrowns';
+import { DEFAULT_GAME_TYPE, GAMES, type GameTypeId } from '../game/games';
 import { cssVars } from '../lib/style';
+import { TrashIcon } from '../components/TrashIcon';
 import { useStore } from '../store/gameStore';
 
 const MIN_PLAYERS = 2;
-const MAX_PLAYERS = 7;
 
 export function SetupScreen() {
   const navigate = useNavigate();
   const createGame = useStore((state) => state.createGame);
   const recentNames = useStore((state) => state.recentNames);
 
+  const [type, setType] = useState<GameTypeId>(DEFAULT_GAME_TYPE);
   const [names, setNames] = useState<string[]>(['', '']);
 
   // Blank seats are simply dropped, so an extra tap on "Add player" costs nothing.
@@ -25,7 +27,7 @@ export function SetupScreen() {
   }
 
   function addPlayer(name = '') {
-    setNames((current) => (current.length >= MAX_PLAYERS ? current : [...current, name]));
+    setNames((current) => [...current, name]);
   }
 
   function removePlayer(index: number) {
@@ -47,7 +49,7 @@ export function SetupScreen() {
 
   function start() {
     if (!canStart) return;
-    navigate(`/g/${createGame(filled)}`, { replace: true });
+    navigate(`/g/${createGame(filled, type)}`, { replace: true });
   }
 
   // Names from past games that aren't already at the table.
@@ -57,11 +59,29 @@ export function SetupScreen() {
 
   return (
     <div className="app">
-      <TopBar title="New game" subtitle="In deal order" back="/" />
+      <TopBar title="New game" back="/" />
 
       <main className="screen">
         <section className="section">
-          <h2 className="eyebrow">Players</h2>
+          <label className="field">
+            <span className="eyebrow">Game</span>
+            <select
+              className="field__select"
+              value={type}
+              onChange={(event) => setType(event.target.value as GameTypeId)}
+            >
+              {GAMES.map((game) => (
+                <option key={game.id} value={game.id}>
+                  {game.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="field__hint">{GAMES.find((game) => game.id === type)?.tagline}</p>
+        </section>
+
+        <section className="section">
+          <h2 className="eyebrow">Players · in deal order</h2>
           <div className="stack">
             {names.map((name, index) => (
               <div className="seat" key={index}>
@@ -99,25 +119,19 @@ export function SetupScreen() {
                     disabled={names.length <= MIN_PLAYERS}
                     aria-label={`Remove ${name || `player ${index + 1}`}`}
                   >
-                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                      <path d="M4 9h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                    </svg>
+                    <TrashIcon size={17} />
                   </button>
                 </div>
               </div>
             ))}
           </div>
 
-          <button
-            className="btn btn--block"
-            onClick={() => addPlayer()}
-            disabled={names.length >= MAX_PLAYERS}
-          >
+          <button className="btn btn--block" onClick={() => addPlayer()}>
             Add player
           </button>
         </section>
 
-        {suggestions.length > 0 && names.length < MAX_PLAYERS && (
+        {suggestions.length > 0 && (
           <section className="section">
             <h2 className="eyebrow">Played before</h2>
             <div className="chips">
@@ -136,9 +150,7 @@ export function SetupScreen() {
           Start game
         </button>
         {!canStart && (
-          <p className="muted" style={{ textAlign: 'center', fontSize: 'var(--t-sm)' }}>
-            Name at least two players to start.
-          </p>
+          <p className="dock__hint">Name at least two players to start.</p>
         )}
       </div>
     </div>

@@ -1,9 +1,11 @@
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 
-import { Crown } from '../components/Crown';
-import { CrownRail } from '../components/CrownRail';
+import { RoundRail } from '../components/RoundRail';
+import { RoundTable } from '../components/RoundTable';
 import { TopBar } from '../components/TopBar';
+import { Trophy } from '../components/Trophy';
 import { playerColor, standings, totals } from '../game/fiveCrowns';
+import { gameName } from '../game/games';
 import { cssVars } from '../lib/style';
 import { useGame, useStore } from '../store/gameStore';
 
@@ -31,16 +33,14 @@ export function ResultsScreen() {
 
   return (
     <div className="app">
-      <TopBar title="Final" subtitle="11 rounds · lowest wins" back="/" backLabel="All games">
-        <CrownRail game={game} />
+      <TopBar title="Final" subtitle={`${gameName(game.type)} · lowest wins`} back="/" backLabel="All games">
+        <RoundRail game={game} />
       </TopBar>
 
       <main className="screen">
         <div className="winner">
-          <Crown size={44} className="winner__crown" />
-          <h1 className="winner__name">
-            {winners.map((player) => player.name).join(' & ')}
-          </h1>
+          <Trophy size={46} className="winner__crown" />
+          <h1 className="winner__name">{winners.map((player) => player.name).join(' & ')}</h1>
           <p className="winner__score">
             {winners.length > 1 ? 'tied at' : 'won with'}{' '}
             <span className="num winner__figure">{winningScore}</span>
@@ -69,9 +69,10 @@ export function ResultsScreen() {
           })}
         </div>
 
-        <Link className="btn btn--block" to={`/g/${game.id}/history`}>
-          See every round
-        </Link>
+        <section className="section">
+          <h2 className="eyebrow">Every round · tap a score to fix it</h2>
+          <RoundTable game={game} />
+        </section>
       </main>
 
       <div className="dock">

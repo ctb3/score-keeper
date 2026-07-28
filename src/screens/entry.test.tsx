@@ -48,7 +48,7 @@ describe('keypad entry', () => {
 
     expect(screen.getByRole('heading', { name: 'Ravi' })).toBeDefined();
     fireEvent.click(key('7'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the 3s' }));
 
     const game = store().games[gameId]!;
     const [dana, ravi] = game.players;
@@ -62,7 +62,7 @@ describe('keypad entry', () => {
     renderEntry(gameId);
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
     fireEvent.click(key('9'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the 3s' }));
 
     const game = store().games[gameId]!;
     expect(game.rounds[0]!.scores[game.players[0]!.id]).toBe(0);
@@ -78,28 +78,28 @@ describe('keypad entry', () => {
     fireEvent.click(key('Delete last digit'));
     fireEvent.click(key('8'));
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the 3s' }));
 
     expect(store().games[gameId]!.rounds[0]!.scores[store().games[gameId]!.players[0]!.id]).toBe(8);
   });
 
   it('asks once before accepting a score no hand could hold', () => {
     renderEntry(gameId);
-    // Round 1 deals 3 cards, so 150 is the ceiling.
+    // The 3s round deals 3 cards, so 150 is the ceiling.
     fireEvent.click(key('9'));
     fireEvent.click(key('9'));
     fireEvent.click(key('9'));
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the 3s' }));
 
     expect(store().games[gameId]!.rounds).toHaveLength(0);
     expect(screen.getByText(/more than 150/)).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the 3s' }));
     expect(store().games[gameId]!.rounds).toHaveLength(1);
   });
 
-  it('goes to the results after the eleventh round', () => {
+  it('goes to the results after the Kings round', () => {
     const game = store().games[gameId]!;
     const scores = Object.fromEntries(game.players.map((player) => [player.id, 5]));
     for (let round = 0; round < 10; round++) store().submitRound(gameId, scores);
@@ -107,7 +107,7 @@ describe('keypad entry', () => {
     renderEntry(gameId);
     fireEvent.click(key('3'));
     fireEvent.click(screen.getByRole('button', { name: /^Next/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 11' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the Kings' }));
 
     expect(screen.getByText('results screen')).toBeDefined();
     expect(store().games[gameId]!.status).toBe('finished');
@@ -129,7 +129,7 @@ describe('grid entry', () => {
     fireEvent.change(dana, { target: { value: '11' } });
     fireEvent.change(screen.getByLabelText('Ravi score'), { target: { value: '26' } });
     // Mei is left blank on purpose — she went out.
-    fireEvent.click(screen.getByRole('button', { name: 'Save round 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the 3s' }));
 
     const game = store().games[gameId]!;
     const [d, r, m] = game.players;

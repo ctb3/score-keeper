@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { playerColor, totals } from '../game/fiveCrowns';
+import { playerColor, rankName, totals } from '../game/fiveCrowns';
 import { cssVars } from '../lib/style';
 import type { EntryProps } from './entryTypes';
 
@@ -76,7 +76,7 @@ export function EntryGrid({ game, draft, onSave, notice }: EntryProps) {
 
       <div className="dock">
         <button className="btn btn--primary btn--block" onClick={onSave}>
-          Save round {roundIndex + 1}
+          Save the {rankName(roundIndex)}
         </button>
       </div>
     </>

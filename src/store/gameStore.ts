@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
 import { TOTAL_ROUNDS, winnerIds } from '../game/fiveCrowns';
+import { DEFAULT_GAME_TYPE, type GameTypeId } from '../game/games';
 import type { Draft, EntryMode, Game, PlayerId, Settings } from './types';
 
 const STORAGE_KEY = 'score-keeper/v1';
@@ -31,7 +32,7 @@ interface StoreState {
   /** Names from past games, offered as suggestions when setting up the next one. */
   recentNames: string[];
 
-  createGame: (names: string[]) => string;
+  createGame: (names: string[], type?: GameTypeId) => string;
   playAgain: (gameId: string) => string | null;
   submitRound: (gameId: string, scores: Record<PlayerId, number>) => void;
   editRound: (gameId: string, roundIndex: number, scores: Record<PlayerId, number>) => void;
@@ -54,11 +55,12 @@ export const useStore = create<StoreState>()(
       draft: null,
       recentNames: [],
 
-      createGame: (names) => {
+      createGame: (names, type = DEFAULT_GAME_TYPE) => {
         const id = newId();
         const now = Date.now();
         const game: Game = {
           id,
+          type,
           createdAt: now,
           updatedAt: now,
           players: names.map((name, seat) => ({ id: newId(), name: name.trim(), seat })),
@@ -84,7 +86,10 @@ export const useStore = create<StoreState>()(
       playAgain: (gameId) => {
         const previous = get().games[gameId];
         if (!previous) return null;
-        return get().createGame(previous.players.map((player) => player.name));
+        return get().createGame(
+          previous.players.map((player) => player.name),
+          previous.type,
+        );
       },
 
       submitRound: (gameId, scores) => {
@@ -163,7 +168,7 @@ export const useStore = create<StoreState>()(
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: 2,
       partialize: (state) => ({
         games: state.games,
         settings: state.settings,
@@ -171,10 +176,16 @@ export const useStore = create<StoreState>()(
         recentNames: state.recentNames,
       }),
       migrate: (persisted, version) => {
-        // v1 is the first shipped shape; future versions reshape `persisted` here
-        // rather than dropping saved games.
-        if (version === 0) return persisted as never;
-        return persisted as never;
+        const state = persisted as { games?: Record<string, Game> };
+
+        // v1 had no game type: everything saved back then was 5 Crowns.
+        if (version < 2 && state.games) {
+          for (const game of Object.values(state.games)) {
+            game.type ??= DEFAULT_GAME_TYPE;
+          }
+        }
+
+        return state as never;
       },
     },
   ),

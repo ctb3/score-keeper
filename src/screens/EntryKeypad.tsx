@@ -1,4 +1,4 @@
-import { playerColor } from '../game/fiveCrowns';
+import { playerColor, rankName } from '../game/fiveCrowns';
 import { cssVars } from '../lib/style';
 import type { EntryProps } from './entryTypes';
 
@@ -94,7 +94,7 @@ export function EntryKeypad({ game, draft, onSave, notice }: EntryProps) {
           className="btn btn--primary btn--block"
           onClick={() => (isLast ? onSave() : setCursor(index + 1))}
         >
-          {isLast ? `Save round ${roundIndex + 1}` : `Next · ${game.players[index + 1]?.name}`}
+          {isLast ? `Save the ${rankName(roundIndex)}` : `Next · ${game.players[index + 1]?.name}`}
         </button>
       </div>
     </>

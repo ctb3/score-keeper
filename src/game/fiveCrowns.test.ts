@@ -9,7 +9,10 @@ import {
   isValidScore,
   leaderAfterRound,
   maxPlausibleScore,
-  roundLabel,
+  playerColor,
+  rankName,
+  roundDetail,
+  roundTitle,
   standings,
   totals,
   wildRank,
@@ -31,6 +34,7 @@ function makeGame(names: string[], rounds: number[][] = []): Game {
     })),
     status: rounds.length >= TOTAL_ROUNDS ? 'finished' : 'active',
     winnerIds: [],
+    type: 'five-crowns',
   };
 }
 
@@ -62,8 +66,15 @@ describe('round shape', () => {
     expect(() => wildRank(TOTAL_ROUNDS)).toThrow(RangeError);
   });
 
-  it('labels a round with its wild rank and deal', () => {
-    expect(roundLabel(3)).toBe('Round 4 · 6s wild · 6 cards');
+  it('names a round after its wild rank, spelling out face cards', () => {
+    expect(rankName(2)).toBe('5s');
+    expect(rankName(8)).toBe('Jacks');
+    expect(rankName(10)).toBe('Kings');
+    expect(roundTitle(2)).toBe('5s wild');
+  });
+
+  it('keeps the count as the supporting detail', () => {
+    expect(roundDetail(2)).toBe('5 cards · round 3 of 11');
   });
 });
 
@@ -166,6 +177,18 @@ describe('finishing', () => {
     };
     expect(totals(corrected).p0).toBe(3 * 10 + 100);
     expect(winnerIds(corrected)).toEqual(['p1']);
+  });
+});
+
+describe('player colors', () => {
+  it('gives the first twelve seats their own color', () => {
+    const colors = Array.from({ length: 12 }, (_, seat) => playerColor(seat));
+    expect(new Set(colors).size).toBe(12);
+  });
+
+  it('cycles rather than running out, so the table can be any size', () => {
+    expect(playerColor(12)).toBe(playerColor(0));
+    expect(playerColor(30)).toBe(playerColor(6));
   });
 });
 

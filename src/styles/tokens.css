@@ -51,7 +51,8 @@
   --gold-ink: #12101a;
   --danger: #d8465f;
 
-  /* Player identity — deck suits without the gold star, then three extras */
+  /* Player identity — the deck's suits without the gold star, then extras, so
+     the table can be any size. Cycled at 12. */
   --p-1: #d8465f; /* heart */
   --p-2: #4b7be5; /* diamond */
   --p-3: #3e9e6b; /* club */
@@ -59,6 +60,11 @@
   --p-5: #e06a3b; /* ember */
   --p-6: #2fa8b8; /* teal */
   --p-7: #cb63a8; /* magenta */
+  --p-8: #8fae3c; /* olive */
+  --p-9: #d9748c; /* rose */
+  --p-10: #5c93b8; /* slate blue */
+  --p-11: #c98a3f; /* bronze */
+  --p-12: #66c2a0; /* mint */
 
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
   --focus: 0 0 0 2px var(--ground), 0 0 0 4px var(--gold);
@@ -85,6 +91,11 @@
     --p-5: #b74d1e;
     --p-6: #14798a;
     --p-7: #a2417f;
+    --p-8: #5f7418;
+    --p-9: #b04a63;
+    --p-10: #33627f;
+    --p-11: #8c5c15;
+    --p-12: #1d8562;
 
     --shadow: 0 1px 2px rgb(26 23 36 / 0.06), 0 8px 24px -14px rgb(26 23 36 / 0.24);
   }
