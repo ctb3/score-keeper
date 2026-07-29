@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { TopBar } from '../components/TopBar';
@@ -18,6 +19,16 @@ export function SetupScreen() {
   const [type, setType] = useState<GameTypeId>(DEFAULT_GAME_TYPE);
   const [names, setNames] = useState<string[]>(['', '']);
 
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  // Set when a seat should take focus once it has rendered.
+  const [focusSeat, setFocusSeat] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (focusSeat === null) return;
+    inputs.current[focusSeat]?.focus();
+    setFocusSeat(null);
+  }, [focusSeat]);
+
   // Blank seats are simply dropped, so an extra tap on "Add Player" costs nothing.
   const filled = names.map((name) => name.trim()).filter(Boolean);
   const canStart = filled.length >= MIN_PLAYERS;
@@ -34,6 +45,29 @@ export function SetupScreen() {
     setNames((current) =>
       current.length <= MIN_PLAYERS ? current : current.filter((_, i) => i !== index),
     );
+  }
+
+  /**
+   * Enter walks down the roster. From a named last seat it adds the next one and
+   * goes there, so a whole table can be typed without reaching for Add Player;
+   * from an empty one it just closes the keyboard, since there is nobody left.
+   */
+  function onNameKeyDown(event: KeyboardEvent<HTMLInputElement>, index: number) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+
+    const next = inputs.current[index + 1];
+    if (next) {
+      next.focus();
+      return;
+    }
+
+    if (names[index]?.trim()) {
+      addPlayer();
+      setFocusSeat(index + 1);
+    } else {
+      event.currentTarget.blur();
+    }
   }
 
   function move(index: number, direction: -1 | 1) {
@@ -87,14 +121,22 @@ export function SetupScreen() {
               <div className="seat" key={index}>
                 <span className="dot" style={cssVars({ '--dot-color': playerColor(index) })} />
                 <input
+                  ref={(element) => {
+                    inputs.current[index] = element;
+                  }}
                   className="seat__input"
                   value={name}
                   onChange={(event) => setName(index, event.target.value)}
+                  onKeyDown={(event) => onNameKeyDown(event, index)}
                   placeholder={`Player ${index + 1}`}
                   aria-label={`Player ${index + 1} name`}
                   autoComplete="off"
                   autoCapitalize="words"
-                  enterKeyHint={index === names.length - 1 ? 'done' : 'next'}
+                  // "done" only on the last seat while it is still empty — that is
+                  // the one case where Enter stops rather than moves on.
+                  enterKeyHint={
+                    index === names.length - 1 && !name.trim() ? 'done' : 'next'
+                  }
                 />
                 <div style={{ display: 'flex' }}>
                   <button
