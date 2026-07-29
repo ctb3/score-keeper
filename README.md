@@ -68,12 +68,18 @@ Enter walks down the seats, and from a named last seat it opens the next one, so
 a whole table is typed in one run without reaching for Add Player. A trailing
 blank seat is dropped when the game starts.
 
-Deal order is set by dragging the grip on the right of a seat. That runs on
+Deal order is set by dragging the grip on the left of a seat. That runs on
 **pointer events, not HTML5 drag-and-drop** — `dragstart` never fires on touch,
-and a phone is where this app is actually used. Rows swap under the finger as it
-passes them, so there is no floating clone to keep in sync. The same handle takes
-**arrow keys** when focused, which is the only way the list is orderable without
-a pointer at all.
+and a phone is where this app is actually used.
+
+Nothing moves in the DOM until the drop. The lifted seat is translated to follow
+the pointer, and the seats it has passed slide one place to open the gap, which
+is what makes the reorder readable rather than a list that jumps under your
+finger. A step is one row *pitch* — row height plus the gap — measured from the
+live layout, so it stays correct if the row size changes.
+
+The same handle takes **arrow keys** when focused, which is the only way the
+list is orderable without a pointer at all.
 
 ## Rounds are named, not numbered
 

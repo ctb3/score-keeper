@@ -679,11 +679,6 @@ a {
   outline: none;
 }
 
-.seat__controls {
-  display: flex;
-}
-
-/* Two controls per seat would eat the name field at 320px. */
 .seat .btn--icon {
   min-width: 2.25rem;
 }
@@ -698,22 +693,27 @@ a {
   cursor: grabbing;
 }
 
-.seat--dragging {
-  border-color: var(--gold);
-  box-shadow: var(--shadow);
-  /* Lifted above its neighbours while it travels. */
+/*
+ * Seats slide to open a gap; the lifted one tracks the pointer, so it must not
+ * be animated or it would lag behind the finger.
+ */
+.seat {
   position: relative;
-  z-index: 1;
+  transition: transform 0.16s cubic-bezier(0.2, 0, 0, 1), border-color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
-.seat--dragging .seat__grip {
+.seat--lifted {
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  z-index: 2;
+  border-color: var(--gold);
+  box-shadow: 0 8px 20px -6px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  cursor: grabbing;
+}
+
+.seat--lifted .seat__grip {
   color: var(--gold);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .seat {
-    transition: border-color 0.12s ease, box-shadow 0.12s ease;
-  }
+  cursor: grabbing;
 }
 
 .seat:focus-within {

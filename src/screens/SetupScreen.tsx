@@ -3,13 +3,29 @@ import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { TopBar } from '../components/TopBar';
-import { playerColor } from '../game/fiveCrowns';
 import { DEFAULT_GAME_TYPE, GAMES, type GameTypeId } from '../game/games';
-import { cssVars } from '../lib/style';
 import { TrashIcon } from '../components/TrashIcon';
 import { useStore } from '../store/gameStore';
 
 const MIN_PLAYERS = 2;
+
+/** A seat in flight: where it started, where the pointer is, and the row pitch. */
+interface Drag {
+  from: number;
+  startY: number;
+  y: number;
+  /** Distance between one row's top and the next, so a gap is exactly one seat. */
+  pitch: number;
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+/** Which slot the lifted seat would land in right now. */
+function dropIndex(drag: Drag, count: number): number {
+  const moved = Math.round((drag.y - drag.startY) / drag.pitch);
+  return clamp(drag.from + moved, 0, count - 1);
+}
 
 export function SetupScreen() {
   const navigate = useNavigate();
@@ -27,10 +43,10 @@ export function SetupScreen() {
   const [focusSeat, setFocusSeat] = useState<number | null>(null);
   const [focusHandle, setFocusHandle] = useState<number | null>(null);
 
-  // The seat under the finger. The ref is what the move maths reads — a state
-  // updater has to stay pure, so it can't be the thing driving the reorder.
-  const dragFrom = useRef<number | null>(null);
-  const [dragging, setDragging] = useState<number | null>(null);
+  // The seat in flight. The ref is what the pointer handlers read; the state is
+  // only there to drive the render.
+  const dragRef = useRef<Drag | null>(null);
+  const [drag, setDrag] = useState<Drag | null>(null);
 
   useEffect(() => {
     if (focusSeat === null) return;
@@ -47,38 +63,33 @@ export function SetupScreen() {
   /**
    * Reordering runs on pointer events rather than HTML5 drag-and-drop, which
    * does nothing on touch — and a phone is where this app is actually used.
-   * Rows swap under the finger as it passes them, so there is no floating clone
-   * to keep in sync. Listeners live on the window because reordering replaces
-   * the row that started the gesture.
+   *
+   * Nothing moves in the DOM until the drop. The lifted seat is translated to
+   * follow the pointer, and the seats it has passed slide one place to open the
+   * gap, which is what makes the reorder readable rather than a jumping list.
    */
   useEffect(() => {
-    if (dragging === null) return;
-
-    function seatIndexAt(clientY: number): number | null {
-      const rows = Array.from(list.current?.children ?? []) as HTMLElement[];
-      for (const [index, row] of rows.entries()) {
-        const box = row.getBoundingClientRect();
-        if (clientY < box.bottom) return index;
-      }
-      return rows.length ? rows.length - 1 : null;
-    }
+    if (!drag) return;
 
     function onMove(event: PointerEvent) {
       event.preventDefault();
-      const from = dragFrom.current;
-      if (from === null) return;
+      const current = dragRef.current;
+      if (!current) return;
 
-      const to = seatIndexAt(event.clientY);
-      if (to === null || to === from) return;
-
-      moveSeat(from, to);
-      dragFrom.current = to;
-      setDragging(to);
+      const next = { ...current, y: event.clientY };
+      dragRef.current = next;
+      setDrag(next);
     }
 
     function onEnd() {
-      dragFrom.current = null;
-      setDragging(null);
+      const current = dragRef.current;
+      if (current) {
+        const count = list.current?.children.length ?? 0;
+        const to = dropIndex(current, count);
+        if (to !== current.from) moveSeat(current.from, to);
+      }
+      dragRef.current = null;
+      setDrag(null);
     }
 
     window.addEventListener('pointermove', onMove, { passive: false });
@@ -89,9 +100,41 @@ export function SetupScreen() {
       window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('pointercancel', onEnd);
     };
-    // Keyed on whether a drag is running, not which seat: re-binding on every
-    // reorder would drop pointer moves mid-gesture.
-  }, [dragging !== null]);
+    // Keyed on whether a drag is running, not its position: re-binding on every
+    // pointer move would drop events mid-gesture.
+  }, [drag !== null]);
+
+  function startDrag(index: number, clientY: number) {
+    const rows = Array.from(list.current?.children ?? []) as HTMLElement[];
+    const first = rows[0]?.getBoundingClientRect();
+    const second = rows[1]?.getBoundingClientRect();
+    // Row pitch includes the gap between rows, so one step is exactly one seat.
+    const pitch = first && second ? second.top - first.top : (first?.height ?? 56);
+
+    const next = { from: index, startY: clientY, y: clientY, pitch };
+    dragRef.current = next;
+    setDrag(next);
+  }
+
+  const dragTo = drag ? dropIndex(drag, names.length) : null;
+
+  /**
+   * The lifted seat tracks the pointer; the ones between where it came from and
+   * where it would land shift a single place to make room.
+   */
+  function seatOffset(index: number): number {
+    if (!drag || dragTo === null) return 0;
+    if (index === drag.from) return drag.y - drag.startY;
+    if (dragTo > drag.from && index > drag.from && index <= dragTo) return -drag.pitch;
+    if (dragTo < drag.from && index >= dragTo && index < drag.from) return drag.pitch;
+    return 0;
+  }
+
+  function seatTransform(index: number): string {
+    const shift = `translateY(${seatOffset(index)}px)`;
+    // A touch of scale so the lifted seat reads as picked up off the stack.
+    return drag?.from === index ? `${shift} scale(1.02)` : shift;
+  }
 
   // Blank seats are simply dropped, so an extra tap on "Add Player" costs nothing.
   const filled = names.map((name) => name.trim()).filter(Boolean);
@@ -195,10 +238,34 @@ export function SetupScreen() {
           <div className="stack" ref={list}>
             {names.map((name, index) => (
               <div
-                className={`seat${dragging === index ? ' seat--dragging' : ''}`}
+                className={`seat${drag?.from === index ? ' seat--lifted' : ''}`}
                 key={index}
+                style={{ transform: seatTransform(index) }}
               >
-                <span className="dot" style={cssVars({ '--dot-color': playerColor(index) })} />
+                <button
+                  ref={(element) => {
+                    handles.current[index] = element;
+                  }}
+                  className="btn btn--icon seat__grip"
+                  onPointerDown={(event) => {
+                    // Only a primary press, and never the browser's own drag.
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    // preventDefault leaves focus where it was, which would light
+                    // up a second row and hold the phone keyboard open.
+                    if (document.activeElement instanceof HTMLElement) {
+                      document.activeElement.blur();
+                    }
+                    startDrag(index, event.clientY);
+                  }}
+                  onKeyDown={(event) => onHandleKeyDown(event, index)}
+                  disabled={names.length <= 1}
+                  aria-label={`Reorder ${name || `player ${index + 1}`}, currently ${
+                    index + 1
+                  } of ${names.length}. Drag, or use the arrow keys.`}
+                >
+                  <Grip />
+                </button>
                 <input
                   ref={(element) => {
                     inputs.current[index] = element;
@@ -217,41 +284,14 @@ export function SetupScreen() {
                     index === names.length - 1 && !name.trim() ? 'done' : 'next'
                   }
                 />
-                <div className="seat__controls">
-                  <button
-                    ref={(element) => {
-                      handles.current[index] = element;
-                    }}
-                    className="btn btn--icon seat__grip"
-                    onPointerDown={(event) => {
-                      // Only a primary press, and never the browser's own drag.
-                      if (event.button !== 0) return;
-                      event.preventDefault();
-                      // preventDefault leaves focus where it was, which would
-                      // light up a second row and hold the keyboard open.
-                      if (document.activeElement instanceof HTMLElement) {
-                        document.activeElement.blur();
-                      }
-                      dragFrom.current = index;
-                      setDragging(index);
-                    }}
-                    onKeyDown={(event) => onHandleKeyDown(event, index)}
-                    disabled={names.length <= 1}
-                    aria-label={`Reorder ${name || `player ${index + 1}`}, currently ${
-                      index + 1
-                    } of ${names.length}. Drag, or use the arrow keys.`}
-                  >
-                    <Grip />
-                  </button>
-                  <button
-                    className="btn btn--icon"
-                    onClick={() => removePlayer(index)}
-                    disabled={names.length <= MIN_PLAYERS}
-                    aria-label={`Remove ${name || `player ${index + 1}`}`}
-                  >
-                    <TrashIcon size={17} />
-                  </button>
-                </div>
+                <button
+                  className="btn btn--icon"
+                  onClick={() => removePlayer(index)}
+                  disabled={names.length <= MIN_PLAYERS}
+                  aria-label={`Remove ${name || `player ${index + 1}`}`}
+                >
+                  <TrashIcon size={17} />
+                </button>
               </div>
             ))}
           </div>
