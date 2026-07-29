@@ -51,12 +51,12 @@ function GameBody({ game }: { game: Game }) {
         title={roundTitle(round)}
         subtitle={roundDetail(round)}
         back="/"
-        backLabel="All games"
+        backLabel="All Games"
         actions={
           <button
             className="btn btn--icon"
             onClick={() => setValuesOpen(true)}
-            aria-label="Card values"
+            aria-label="Card Values"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.5" />

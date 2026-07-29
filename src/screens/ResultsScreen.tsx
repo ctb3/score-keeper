@@ -33,7 +33,7 @@ export function ResultsScreen() {
 
   return (
     <div className="app">
-      <TopBar title="Final" subtitle={`${gameName(game.type)} · lowest wins`} back="/" backLabel="All games">
+      <TopBar title="Final" subtitle={`${gameName(game.type)} · lowest wins`} back="/" backLabel="All Games">
         <RoundRail game={game} />
       </TopBar>
 
@@ -74,10 +74,10 @@ export function ResultsScreen() {
 
       <div className="dock">
         <button className="btn btn--primary btn--block" onClick={again}>
-          Play again, same players
+          Play Again, Same Players
         </button>
         <Link className="btn btn--ghost" to="/">
-          Back to games
+          Back to Games
         </Link>
       </div>
     </div>

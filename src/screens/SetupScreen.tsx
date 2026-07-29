@@ -18,7 +18,7 @@ export function SetupScreen() {
   const [type, setType] = useState<GameTypeId>(DEFAULT_GAME_TYPE);
   const [names, setNames] = useState<string[]>(['', '']);
 
-  // Blank seats are simply dropped, so an extra tap on "Add player" costs nothing.
+  // Blank seats are simply dropped, so an extra tap on "Add Player" costs nothing.
   const filled = names.map((name) => name.trim()).filter(Boolean);
   const canStart = filled.length >= MIN_PLAYERS;
 
@@ -127,7 +127,7 @@ export function SetupScreen() {
           </div>
 
           <button className="btn btn--block" onClick={() => addPlayer()}>
-            Add player
+            Add Player
           </button>
         </section>
 
@@ -147,7 +147,7 @@ export function SetupScreen() {
 
       <div className="dock">
         <button className="btn btn--primary btn--block" onClick={start} disabled={!canStart}>
-          Start game
+          Start Game
         </button>
         {!canStart && (
           <p className="dock__hint">Name at least two players to start.</p>

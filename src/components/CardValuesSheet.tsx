@@ -27,7 +27,7 @@ export function CardValuesSheet({ open, onClose }: { open: boolean; onClose: () 
     >
       <div className="sheet__panel">
         <div>
-          <h2 className="topbar__title">Card values</h2>
+          <h2 className="topbar__title">Card Values</h2>
           <p className="topbar__sub">Count what's left in your hand. Going out scores 0.</p>
         </div>
 
