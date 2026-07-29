@@ -59,7 +59,7 @@ export function SetupScreen() {
 
   return (
     <div className="app">
-      <TopBar title="New game" back="/" />
+      <TopBar title="New Game" back="/" />
 
       <main className="screen">
         <section className="section">

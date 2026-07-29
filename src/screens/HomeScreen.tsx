@@ -45,13 +45,13 @@ export function HomeScreen() {
         )}
 
         {active.length === 0 && finished.length === 0 && (
-          <p className="empty">No games yet. Deal three cards and start one.</p>
+          <p className="empty">No saved games yet. Tap "New Game" below to start one!</p>
         )}
       </main>
 
       <div className="dock">
         <button className="btn btn--primary btn--block" onClick={() => navigate('/new')}>
-          New game
+          New Game
         </button>
       </div>
     </div>
