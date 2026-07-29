@@ -62,6 +62,19 @@ behaves like production rather than merely serving the same bytes. Port 5183
 matches `npm run dev`, so it shares an origin — and therefore the saved games —
 with the dev server.
 
+## Setting up a roster
+
+Enter walks down the seats, and from a named last seat it opens the next one, so
+a whole table is typed in one run without reaching for Add Player. A trailing
+blank seat is dropped when the game starts.
+
+Deal order is set by dragging the grip on the right of a seat. That runs on
+**pointer events, not HTML5 drag-and-drop** — `dragstart` never fires on touch,
+and a phone is where this app is actually used. Rows swap under the finger as it
+passes them, so there is no floating clone to keep in sync. The same handle takes
+**arrow keys** when focused, which is the only way the list is orderable without
+a pointer at all.
+
 ## Rounds are named, not numbered
 
 Players call a round by its wild rank — "the 5s", "the Jacks" — and never by its

@@ -88,3 +88,68 @@ describe('typing the roster', () => {
     expect(screen.getByText('game screen')).toBeDefined();
   });
 });
+
+/**
+ * The drag itself needs real layout — jsdom reports every element at 0x0, so
+ * seatIndexAt can't resolve a row. Dragging is verified in the browser; these
+ * cover the keyboard path, which is the accessible half of the same control.
+ */
+describe('reordering the roster by keyboard', () => {
+  beforeEach(renderSetup);
+
+  const grip = (name: string) =>
+    screen.getByRole('button', { name: new RegExp(`^Reorder ${name}`) });
+  const order = () => seats().map((input) => (input as HTMLInputElement).value);
+
+  function threePlayers() {
+    fireEvent.change(seat(1), { target: { value: 'Dana' } });
+    fireEvent.change(seat(2), { target: { value: 'Ravi' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Player' }));
+    fireEvent.change(seat(3), { target: { value: 'Mei' } });
+  }
+
+  it('moves a seat down and keeps the keyboard on its handle', () => {
+    threePlayers();
+    fireEvent.keyDown(grip('Dana'), { key: 'ArrowDown' });
+
+    expect(order()).toEqual(['Ravi', 'Dana', 'Mei']);
+    expect(document.activeElement).toBe(grip('Dana'));
+  });
+
+  it('moves a seat up', () => {
+    threePlayers();
+    fireEvent.keyDown(grip('Mei'), { key: 'ArrowUp' });
+    expect(order()).toEqual(['Dana', 'Mei', 'Ravi']);
+  });
+
+  it('does nothing at either end', () => {
+    threePlayers();
+    fireEvent.keyDown(grip('Dana'), { key: 'ArrowUp' });
+    expect(order()).toEqual(['Dana', 'Ravi', 'Mei']);
+
+    fireEvent.keyDown(grip('Mei'), { key: 'ArrowDown' });
+    expect(order()).toEqual(['Dana', 'Ravi', 'Mei']);
+  });
+
+  it('tells you where a seat sits, for screen readers', () => {
+    threePlayers();
+    expect(grip('Ravi').getAttribute('aria-label')).toBe(
+      'Reorder Ravi, currently 2 of 3. Drag, or use the arrow keys.',
+    );
+  });
+
+  it('deals in the order shown after reordering', () => {
+    threePlayers();
+    fireEvent.keyDown(grip('Mei'), { key: 'ArrowUp' });
+    fireEvent.keyDown(grip('Mei'), { key: 'ArrowUp' });
+    expect(order()).toEqual(['Mei', 'Dana', 'Ravi']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+
+    const game = Object.values(useStore.getState().games)[0];
+    expect(game?.players.map((player) => player.name)).toEqual(['Mei', 'Dana', 'Ravi']);
+    // Seat numbers follow the display order, which drives the identity colors.
+    expect(game?.players.map((player) => player.seat)).toEqual([0, 1, 2]);
+  });
+});
+

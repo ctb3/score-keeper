@@ -679,9 +679,41 @@ a {
   outline: none;
 }
 
-/* Three controls per seat would eat the name field at 320px. */
+.seat__controls {
+  display: flex;
+}
+
+/* Two controls per seat would eat the name field at 320px. */
 .seat .btn--icon {
   min-width: 2.25rem;
+}
+
+/* touch-action keeps a drag from turning into a page scroll on a phone. */
+.seat__grip {
+  cursor: grab;
+  touch-action: none;
+}
+
+.seat__grip:active {
+  cursor: grabbing;
+}
+
+.seat--dragging {
+  border-color: var(--gold);
+  box-shadow: var(--shadow);
+  /* Lifted above its neighbours while it travels. */
+  position: relative;
+  z-index: 1;
+}
+
+.seat--dragging .seat__grip {
+  color: var(--gold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seat {
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  }
 }
 
 .seat:focus-within {
