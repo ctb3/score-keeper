@@ -39,7 +39,8 @@ export function RoundTable({
     const first = entryInputs.current[0];
     if (!entering || !first) return;
     first.focus();
-    first.scrollIntoView({ block: 'center' });
+    // Optional: jsdom has no layout, so it doesn't implement this.
+    first.scrollIntoView?.({ block: 'center' });
   }, [entering]);
 
   if (game.rounds.length === 0 && !entering) return null;
