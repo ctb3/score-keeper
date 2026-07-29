@@ -47,6 +47,8 @@ export function SetupScreen() {
   // only there to drive the render.
   const dragRef = useRef<Drag | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
+  // True for the single frame the drop commits in. See the effect below.
+  const [settling, setSettling] = useState(false);
 
   useEffect(() => {
     if (focusSeat === null) return;
@@ -90,6 +92,7 @@ export function SetupScreen() {
       }
       dragRef.current = null;
       setDrag(null);
+      setSettling(true);
     }
 
     window.addEventListener('pointermove', onMove, { passive: false });
@@ -103,6 +106,29 @@ export function SetupScreen() {
     // Keyed on whether a drag is running, not its position: re-binding on every
     // pointer move would drop events mid-gesture.
   }, [drag !== null]);
+
+  /**
+   * At the drop the rows still hold the offsets that opened the gap, and the new
+   * order is already rendered. Letting those offsets transition back to zero
+   * would replay the reorder as a shuffle — with the wrong names in the wrong
+   * rows. So the transition is suppressed for the frame that commits, and
+   * restored only once the browser has actually painted everything in place.
+   *
+   * The nesting matters: restoring on the first frame lets both the suppressed
+   * and restored styles land in a single paint, and the transition runs after
+   * all. The second frame guarantees a paint has happened in between.
+   */
+  useEffect(() => {
+    if (!settling) return;
+    let painted = 0;
+    const committed = requestAnimationFrame(() => {
+      painted = requestAnimationFrame(() => setSettling(false));
+    });
+    return () => {
+      cancelAnimationFrame(committed);
+      cancelAnimationFrame(painted);
+    };
+  }, [settling]);
 
   function startDrag(index: number, clientY: number) {
     const rows = Array.from(list.current?.children ?? []) as HTMLElement[];
@@ -235,7 +261,7 @@ export function SetupScreen() {
 
         <section className="section">
           <h2 className="eyebrow">Players · in deal order</h2>
-          <div className="stack" ref={list}>
+          <div className={`stack${settling ? ' stack--settling' : ''}`} ref={list}>
             {names.map((name, index) => (
               <div
                 className={`seat${drag?.from === index ? ' seat--lifted' : ''}`}
