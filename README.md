@@ -2,8 +2,9 @@
 
 App to keep score of different games. First game: **5 Crowns**.
 
-Mobile-first, installable as a PWA, works offline, and recovers everything on
-refresh — including a half-typed round.
+Live at **[score.ctb3.net](https://score.ctb3.net)**. Mobile-first, installable
+as a PWA, works offline, and recovers everything on refresh — including a
+half-typed round.
 
 ## Run it
 
@@ -19,6 +20,44 @@ The port is pinned to **5183** in `vite.config.ts`, with `strictPort` so a clash
 fails loudly instead of silently moving. Saved games live in `localStorage`,
 which is scoped per origin — a server on a different port looks like an app that
 has lost every game.
+
+## Deployment
+
+Hosted on **AWS Amplify** (app `d1cl4hadt11pgi`, `us-east-2`, account
+`619467956318`). Pushing to `main` builds and deploys automatically — there is
+no manual deploy step and no deploy script. Amplify also manages the TLS
+certificate and the Route53 records for `score.ctb3.net`; the `ctb3.net` zone
+lives in the same account, so nothing about DNS is hand-maintained.
+
+Build and cache rules live in `amplify.yml`, in this repo rather than in the
+Amplify console, so they are reviewable and versioned.
+
+**The caching split is the important part.** Everything under `/assets/` is
+content-hashed by Vite and cached for a year. `sw.js` is deliberately
+`must-revalidate`: the service worker is what notices a new version, so a cached
+one pins every visitor to whatever build they first loaded — permanently, with
+no error anywhere to tell you. If a deploy ever seems not to reach people, check
+that header first:
+
+```sh
+curl -sI https://score.ctb3.net/sw.js | grep -i cache-control
+```
+
+## Running it as a container
+
+Production is a static deploy, so nothing runs this image — it exists to serve
+the production build locally and to keep the app portable if it ever moves off
+Amplify.
+
+```sh
+docker build -t score-keeper .
+docker run --rm -p 5183:80 score-keeper
+```
+
+`nginx.conf` mirrors the cache rules from `amplify.yml`, so the container
+behaves like production rather than merely serving the same bytes. Port 5183
+matches `npm run dev`, so it shares an origin — and therefore the saved games —
+with the dev server.
 
 ## Rounds are named, not numbered
 
