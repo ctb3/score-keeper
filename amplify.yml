@@ -15,42 +15,5 @@ frontend:
   cache:
     paths:
       - node_modules/**/*
-
-# Caching is the whole ballgame for a PWA. Everything Vite content-hashes can be
-# cached forever; sw.js must not be, because the service worker is what notices
-# a new version — a cached one pins every visitor to the old app indefinitely.
-customHeaders:
-  - pattern: '/assets/**'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=31536000, immutable'
-  - pattern: '/workbox-*.js'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=31536000, immutable'
-  - pattern: '/icons/**'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=86400'
-  - pattern: '/sw.js'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=0, must-revalidate'
-  - pattern: '/registerSW.js'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=0, must-revalidate'
-  - pattern: '/index.html'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=0, must-revalidate'
-  - pattern: '/manifest.webmanifest'
-    headers:
-      - key: Cache-Control
-        value: 'public, max-age=0, must-revalidate'
-  - pattern: '/**'
-    headers:
-      - key: X-Content-Type-Options
-        value: nosniff
-      - key: Referrer-Policy
-        value: strict-origin-when-cross-origin
+# Response headers are not here: Amplify only honours customHeaders from
+# customHttp.yml. See that file — the service worker's cache policy depends on it.

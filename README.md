@@ -29,8 +29,11 @@ no manual deploy step and no deploy script. Amplify also manages the TLS
 certificate and the Route53 records for `score.ctb3.net`; the `ctb3.net` zone
 lives in the same account, so nothing about DNS is hand-maintained.
 
-Build and cache rules live in `amplify.yml`, in this repo rather than in the
-Amplify console, so they are reviewable and versioned.
+The build spec lives in `amplify.yml` and the response headers in
+`customHttp.yml`, both in this repo rather than in the Amplify console, so they
+are reviewable and versioned. They are two files because Amplify only honours
+`customHeaders` from `customHttp.yml` — putting them in `amplify.yml` fails
+silently, with a green build and no headers applied.
 
 **The caching split is the important part.** Everything under `/assets/` is
 content-hashed by Vite and cached for a year. `sw.js` is deliberately
