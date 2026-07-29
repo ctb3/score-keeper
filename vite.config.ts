@@ -4,6 +4,14 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   base: './',
+  /**
+   * Pinned, and strict rather than "find the next free port". Saved games live
+   * in localStorage, which is per-origin, so a server that quietly moves to
+   * another port looks like it has lost every game. Preview shares the port so
+   * the built app sees the same saved games as the dev one.
+   */
+  server: { port: 5183, strictPort: true },
+  preview: { port: 5183, strictPort: true },
   plugins: [
     react(),
     VitePWA({

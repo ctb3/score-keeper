@@ -9,11 +9,16 @@ refresh — including a half-typed round.
 
 ```sh
 npm install
-npm run dev      # http://localhost:5173
-npm test         # scoring rules, store, and entry screens
+npm run dev      # http://localhost:5183
+npm test         # scoring rules, the store, and the game screen
 npm run build    # type check + production build + service worker
-npm run preview  # serve the build, for install and offline checks
+npm run preview  # serve the build on the same port, for install and offline checks
 ```
+
+The port is pinned to **5183** in `vite.config.ts`, with `strictPort` so a clash
+fails loudly instead of silently moving. Saved games live in `localStorage`,
+which is scoped per origin — a server on a different port looks like an app that
+has lost every game.
 
 ## Rounds are named, not numbered
 
