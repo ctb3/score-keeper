@@ -136,9 +136,6 @@ describe('correcting a round already played', () => {
     store().submitRound(gameId, { [dana!.id]: 12, [ravi!.id]: 7 });
 
     const { container } = renderGame(gameId);
-    // Lower wins, so Ravi is ahead on 7 to Dana's 12.
-    expect(screen.getAllByRole('heading', { level: 2 })).toBeDefined();
-
     const firstCell = container.querySelectorAll('.htable tbody td')[0]!;
     fireEvent.click(firstCell);
 

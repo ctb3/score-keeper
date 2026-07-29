@@ -111,14 +111,7 @@ function GameBody({ game }: { game: Game }) {
         </div>
 
         {(started || draft.isOpen) && (
-          <section className="section">
-            <h2 className="eyebrow">
-              {draft.isOpen
-                ? `Typing the ${rankName(round)} · enter moves along`
-                : 'Every round · tap a score to fix it'}
-            </h2>
-            <RoundTable game={game} draft={draft} onSave={save} />
-          </section>
+          <RoundTable game={game} draft={draft} onSave={save} />
         )}
 
         {showNotice && (

@@ -47,6 +47,13 @@ export function RoundTable({
 
   const runningTotals = totals(game);
 
+  // There is no visible heading, so the table names itself for screen readers
+  // and carries the cue that its scores can be edited.
+  const caption =
+    entering && draft
+      ? `Every round. Typing the ${wildRank(draft.roundIndex)}s — enter moves to the next player.`
+      : 'Every round, by wild rank. Tap a score to correct it.';
+
   function open(cell: Cell, current: number) {
     setEditing(cell);
     setValue(String(current));
@@ -80,6 +87,7 @@ export function RoundTable({
   return (
     <div className="tablewrap">
       <table className="htable">
+        <caption className="visually-hidden">{caption}</caption>
         <thead>
           <tr>
             <th className="htable__rank" scope="col">
