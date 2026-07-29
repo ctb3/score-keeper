@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { TrashIcon } from '../components/TrashIcon';
-import { Trophy } from '../components/Trophy';
 import { rankName, standings, totals } from '../game/fiveCrowns';
 import { gameName } from '../game/games';
 import { useGameLists, useStore } from '../store/gameStore';
@@ -16,7 +15,6 @@ export function HomeScreen() {
     <div className="app">
       <main className="screen">
         <div className="hero">
-          <Trophy size={34} className="hero__mark" />
           <h1 className="hero__title">
             Score
             <br />
@@ -91,7 +89,7 @@ function GameCard({ game }: { game: Game }) {
         </span>
         <span className="gamecard__meta">{describe(game)}</span>
       </Link>
-      <span className="gamecard__date">{formatDate(game.updatedAt)}</span>
+      <span className="gamecard__date">{formatDate(game.createdAt)}</span>
       <button
         className="btn btn--icon"
         onClick={() => setConfirming(true)}
@@ -123,7 +121,7 @@ function describe(game: Game): string {
   return `${label} · on the ${rankName(game.rounds.length)} · ${leader?.name} leads`;
 }
 
-/** Recent games get a word; older ones get a date. */
+/** When the game was started. Recent ones get a word, older ones a date. */
 function formatDate(timestamp: number): string {
   const when = new Date(timestamp);
   const today = new Date();

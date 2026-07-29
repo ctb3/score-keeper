@@ -594,15 +594,14 @@ a {
 
 .htable th,
 .htable td {
-  padding: var(--s-2) var(--s-3);
+  /* Roomy enough that a cell is a comfortable tap target on its own. */
+  padding: var(--s-3);
   text-align: right;
   white-space: nowrap;
   border-bottom: 1px solid var(--line-soft);
 }
 
 .htable thead th {
-  position: sticky;
-  top: 0;
   background: var(--surface-2);
   font-family: var(--font-display);
   font-size: var(--t-xs);
@@ -625,23 +624,35 @@ a {
   border-top: 1px solid var(--line);
 }
 
-.htable__edit {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
-  padding: 0;
+/* Editing overlays the cell exactly, so the table never reflows mid-edit. */
+.htable__cell {
+  position: relative;
+}
+
+.htable__cell--editing {
+  box-shadow: inset 0 0 0 2px var(--gold);
+  background: var(--surface-2);
+}
+
+.htable__cell--editing .htable__value {
+  visibility: hidden;
 }
 
 .htable__input {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  min-width: 3.5rem;
-  min-height: var(--tap);
-  padding: 0 var(--s-3);
+  padding: inherit;
   border: none;
-  background: var(--surface-2);
-  font-family: var(--font-mono);
+  background: none;
+  color: inherit;
+  font: inherit;
   font-variant-numeric: tabular-nums;
-  font-size: var(--t-sm);
   text-align: right;
+}
+
+.htable__input:focus-visible {
+  box-shadow: none;
 }
 
 /* Sheet ------------------------------------------------------------------- */
@@ -750,9 +761,6 @@ a {
   padding: var(--s-6) 0 var(--s-4);
 }
 
-.hero__mark {
-  color: var(--gold);
-}
 
 .hero__title {
   font-size: var(--t-3xl);

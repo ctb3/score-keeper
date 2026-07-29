@@ -8,13 +8,12 @@ import { TopBar } from '../components/TopBar';
 import { Trophy } from '../components/Trophy';
 import { playerColor, rankName, roundDetail, roundTitle, standings } from '../game/fiveCrowns';
 import { cssVars } from '../lib/style';
-import { useGame, useStore } from '../store/gameStore';
+import { useGame } from '../store/gameStore';
 
 export function GameScreen() {
   const { gameId } = useParams();
   const game = useGame(gameId);
   const navigate = useNavigate();
-  const undoLastRound = useStore((state) => state.undoLastRound);
   const [valuesOpen, setValuesOpen] = useState(false);
 
   if (!game) return <Navigate to="/" replace />;
@@ -106,11 +105,6 @@ export function GameScreen() {
         >
           Enter the {rankName(round)}
         </button>
-        {started && (
-          <button className="btn btn--ghost" onClick={() => undoLastRound(game.id)}>
-            Undo the {rankName(round - 1)}
-          </button>
-        )}
       </div>
 
       <CardValuesSheet open={valuesOpen} onClose={() => setValuesOpen(false)} />

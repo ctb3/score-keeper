@@ -76,10 +76,13 @@ export function RoundTable({ game }: { game: Game }) {
                 return (
                   <td
                     key={player.id}
-                    className={isEditing ? 'htable__edit' : undefined}
+                    className={`htable__cell${isEditing ? ' htable__cell--editing' : ''}`}
                     onClick={() => !isEditing && open({ roundIndex, playerId: player.id }, score)}
                   >
-                    {isEditing ? (
+                    {/* The score stays in the flow while editing, hidden but still
+                        setting the column width, so nothing shifts under the input. */}
+                    <span className="htable__value">{score}</span>
+                    {isEditing && (
                       <input
                         className="htable__input"
                         value={value}
@@ -97,8 +100,6 @@ export function RoundTable({ game }: { game: Game }) {
                           if (event.key === 'Escape') setEditing(null);
                         }}
                       />
-                    ) : (
-                      score
                     )}
                   </td>
                 );
