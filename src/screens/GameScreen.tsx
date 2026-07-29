@@ -1,27 +1,49 @@
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 
 import { CardValuesSheet } from '../components/CardValuesSheet';
 import { RoundRail } from '../components/RoundRail';
 import { RoundTable } from '../components/RoundTable';
 import { TopBar } from '../components/TopBar';
 import { Trophy } from '../components/Trophy';
-import { playerColor, rankName, roundDetail, roundTitle, standings } from '../game/fiveCrowns';
+import { handSize, playerColor, rankName, roundDetail, roundTitle, standings } from '../game/fiveCrowns';
 import { cssVars } from '../lib/style';
-import { useGame } from '../store/gameStore';
+import { useGame, useStore } from '../store/gameStore';
+import { useRoundDraft } from '../store/useRoundDraft';
+import type { Game } from '../store/types';
 
 export function GameScreen() {
   const { gameId } = useParams();
   const game = useGame(gameId);
-  const navigate = useNavigate();
-  const [valuesOpen, setValuesOpen] = useState(false);
 
   if (!game) return <Navigate to="/" replace />;
   if (game.status === 'finished') return <Navigate to={`/g/${game.id}/results`} replace />;
 
+  return <GameBody game={game} />;
+}
+
+function GameBody({ game }: { game: Game }) {
+  const startDraft = useStore((state) => state.startDraft);
+  const draft = useRoundDraft(game);
+  const [valuesOpen, setValuesOpen] = useState(false);
+  const [askedToConfirm, setAskedToConfirm] = useState(false);
+
   const round = game.rounds.length;
   const table = standings(game);
   const started = round > 0;
+
+  // A score above the ceiling is possible but almost always a typo, so it asks
+  // once. Correcting the number withdraws the question.
+  const showNotice = askedToConfirm && draft.overCeiling.length > 0;
+
+  function save() {
+    if (draft.overCeiling.length > 0 && !askedToConfirm) {
+      setAskedToConfirm(true);
+      return;
+    }
+    setAskedToConfirm(false);
+    draft.submit();
+  }
 
   return (
     <div className="app">
@@ -88,23 +110,53 @@ export function GameScreen() {
           })}
         </div>
 
-        {started ? (
+        {(started || draft.isOpen) && (
           <section className="section">
-            <h2 className="eyebrow">Every round · tap a score to fix it</h2>
-            <RoundTable game={game} />
+            <h2 className="eyebrow">
+              {draft.isOpen
+                ? `Typing the ${rankName(round)} · enter moves along`
+                : 'Every round · tap a score to fix it'}
+            </h2>
+            <RoundTable game={game} draft={draft} onSave={save} />
           </section>
-        ) : (
+        )}
+
+        {showNotice && (
+          <p className="notice">
+            {draft.overCeiling.join(' and ')} scored more than {draft.ceiling} — the most a hand of{' '}
+            {handSize(round)} can hold. Save again to keep it.
+          </p>
+        )}
+
+        {!started && !draft.isOpen && (
           <p className="empty">When someone goes out, enter what everyone else still holds.</p>
         )}
       </main>
 
       <div className="dock">
-        <button
-          className="btn btn--primary btn--block"
-          onClick={() => navigate(`/g/${game.id}/enter`)}
-        >
-          Enter the {rankName(round)}
-        </button>
+        {draft.isOpen ? (
+          <>
+            <button className="btn btn--primary btn--block" onClick={save}>
+              Save the {rankName(round)}
+            </button>
+            <button
+              className="btn btn--ghost"
+              onClick={() => {
+                setAskedToConfirm(false);
+                draft.cancel();
+              }}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button
+            className="btn btn--primary btn--block"
+            onClick={() => startDraft(game.id, round)}
+          >
+            Enter the {rankName(round)}
+          </button>
+        )}
       </div>
 
       <CardValuesSheet open={valuesOpen} onClose={() => setValuesOpen(false)} />

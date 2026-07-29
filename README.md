@@ -34,16 +34,17 @@ ordinary zero and doesn't ask who it was.
 
 Lowest total after eleven rounds wins.
 
-## Two ways to enter scores
+## Scores are typed into the table
 
-Both ship, and the segmented control at the top of the entry screen switches
-between them mid-game. They share one draft, so nothing is lost switching.
+There is no separate entry screen. **Enter the 5s** opens a row at the bottom of
+the round table and puts the cursor in the first player's cell; Enter moves
+along the row, and Enter on the last cell saves the round. Any earlier score is
+corrected the same way — tap it and type.
 
-- **Keypad** — one player per screen with an on-screen number pad. The native
-  keyboard never opens, so the viewport never jumps.
-- **Grid** — every player on one screen with numeric inputs, Enter moving down.
+Leaving a cell blank scores 0, which is the common case: whoever went out.
 
-Leaving a field blank scores 0.
+A round in progress is held in the persisted draft, so a refresh mid-entry keeps
+every keystroke.
 
 ## Structure
 
@@ -52,10 +53,10 @@ Leaving a field blank scores 0.
 | `src/game/games.ts` | The registry of playable games, offered in setup. |
 | `src/game/fiveCrowns.ts` | Every rule and derived number. Pure, no React. |
 | `src/store/gameStore.ts` | Zustand store persisted to `localStorage` under `score-keeper/v1`. |
-| `src/store/useRoundDraft.ts` | The round being entered, shared by both entry modes. |
+| `src/store/useRoundDraft.ts` | The round being typed but not yet saved. |
 | `src/screens/` | One file per screen. |
 | `src/components/RoundRail.tsx` | The eleven-round rail under the header. |
-| `src/components/RoundTable.tsx` | Every round, always on screen, editable in place. |
+| `src/components/RoundTable.tsx` | Every round, always on screen. Entry and editing both live here. |
 | `src/styles/tokens.css` | Palette, type scale, spacing. Start here to restyle. |
 
 Totals, standings, the current round and the winner are always derived from

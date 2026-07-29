@@ -1,30 +1,25 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { maxPlausibleScore } from '../game/fiveCrowns';
 import { useStore } from './gameStore';
 import type { Game, PlayerId } from './types';
 
 /**
- * The round being entered right now. Values live in the persisted store rather
- * than component state, so a refresh mid-entry keeps every keystroke — and both
- * entry modes read the same draft, so switching between them loses nothing.
+ * The round being entered right now, as a row at the bottom of the table.
+ * Values live in the persisted store rather than component state, so a refresh
+ * mid-entry keeps every keystroke.
  */
 export function useRoundDraft(game: Game) {
   const roundIndex = game.rounds.length;
 
   const draft = useStore((state) => state.draft);
-  const startDraft = useStore((state) => state.startDraft);
   const setDraftValue = useStore((state) => state.setDraftValue);
-  const setDraftCursor = useStore((state) => state.setDraftCursor);
+  const clearDraft = useStore((state) => state.clearDraft);
   const submitRound = useStore((state) => state.submitRound);
 
-  useEffect(() => {
-    startDraft(game.id, roundIndex);
-  }, [game.id, roundIndex, startDraft]);
-
-  const isCurrent = draft?.gameId === game.id && draft.roundIndex === roundIndex;
-  const values = useMemo(() => (isCurrent ? draft.values : {}), [isCurrent, draft]);
-  const cursor = isCurrent ? draft.cursor : 0;
+  /** True while the round is being typed into the table. */
+  const isOpen = draft?.gameId === game.id && draft.roundIndex === roundIndex;
+  const values = useMemo(() => (isOpen ? draft.values : {}), [isOpen, draft]);
 
   /** Blank means the player went out — the fast, common case. */
   const scores = useMemo(() => {
@@ -42,14 +37,14 @@ export function useRoundDraft(game: Game) {
     .map((player) => player.name);
 
   return {
+    isOpen,
     roundIndex,
     values,
-    cursor,
     scores,
     ceiling,
     overCeiling,
     setValue: setDraftValue,
-    setCursor: setDraftCursor,
+    cancel: clearDraft,
     submit: () => submitRound(game.id, scores),
   };
 }

@@ -1,6 +1,5 @@
 import { Navigate, RouterProvider, createHashRouter } from 'react-router-dom';
 
-import { EntryScreen } from './screens/EntryScreen';
 import { GameScreen } from './screens/GameScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
@@ -14,7 +13,6 @@ const router = createHashRouter([
   { path: '/', element: <HomeScreen /> },
   { path: '/new', element: <SetupScreen /> },
   { path: '/g/:gameId', element: <GameScreen /> },
-  { path: '/g/:gameId/enter', element: <EntryScreen /> },
   { path: '/g/:gameId/results', element: <ResultsScreen /> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);

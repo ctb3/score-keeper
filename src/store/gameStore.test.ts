@@ -8,12 +8,7 @@ const store = () => useStore.getState();
 
 function reset() {
   localStorage.clear();
-  useStore.setState({
-    games: {},
-    settings: { entryMode: 'keypad' },
-    draft: null,
-    recentNames: [],
-  });
+  useStore.setState({ games: {}, draft: null, recentNames: [] });
 }
 
 /** Score a round by roster position. */
@@ -101,11 +96,10 @@ describe('the draft', () => {
 
     store().startDraft(id, 0);
     store().setDraftValue(dana, '4');
-    store().setDraftCursor(1);
 
     // What a refresh reads back.
     const saved = JSON.parse(localStorage.getItem('score-keeper/v1') ?? '{}');
-    expect(saved.state.draft).toMatchObject({ gameId: id, roundIndex: 0, cursor: 1 });
+    expect(saved.state.draft).toMatchObject({ gameId: id, roundIndex: 0 });
     expect(saved.state.draft.values[dana]).toBe('4');
 
     play(id, [4, 9]);
@@ -149,7 +143,7 @@ describe('the game type', () => {
     expect(store().games[second!]?.type).toBe('five-crowns');
   });
 
-  it('gives games saved before types existed the 5 Crowns type', () => {
+  it('migrates a v1 payload: adds the type, drops the entry-mode setting', () => {
     // A v1 payload, as written by the first shipped version.
     const v1 = {
       state: {
@@ -175,6 +169,8 @@ describe('the game type', () => {
     return useStore.persist.rehydrate()?.then(() => {
       expect(store().games.old?.type).toBe('five-crowns');
       expect(store().games.old?.players[0]?.name).toBe('Dana');
+      expect(store().recentNames).toEqual(['Dana']);
+      expect('settings' in store()).toBe(false);
     });
   });
 });

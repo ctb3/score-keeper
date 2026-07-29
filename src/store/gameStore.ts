@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware';
 
 import { TOTAL_ROUNDS, winnerIds } from '../game/fiveCrowns';
 import { DEFAULT_GAME_TYPE, type GameTypeId } from '../game/games';
-import type { Draft, EntryMode, Game, PlayerId, Settings } from './types';
+import type { Draft, Game, PlayerId } from './types';
 
 const STORAGE_KEY = 'score-keeper/v1';
 const RECENT_NAME_LIMIT = 12;
@@ -26,7 +26,6 @@ function settle(game: Game): Game {
 
 interface StoreState {
   games: Record<string, Game>;
-  settings: Settings;
   /** Scores typed but not yet submitted. One at a time — you play one round. */
   draft: Draft | null;
   /** Names from past games, offered as suggestions when setting up the next one. */
@@ -39,11 +38,8 @@ interface StoreState {
   undoLastRound: (gameId: string) => void;
   deleteGame: (gameId: string) => void;
 
-  setEntryMode: (mode: EntryMode) => void;
-
   startDraft: (gameId: string, roundIndex: number) => void;
   setDraftValue: (playerId: PlayerId, value: string) => void;
-  setDraftCursor: (cursor: number) => void;
   clearDraft: () => void;
 }
 
@@ -51,7 +47,6 @@ export const useStore = create<StoreState>()(
   persist(
     (set, get) => ({
       games: {},
-      settings: { entryMode: 'keypad' },
       draft: null,
       recentNames: [],
 
@@ -139,8 +134,6 @@ export const useStore = create<StoreState>()(
         });
       },
 
-      setEntryMode: (mode) => set((state) => ({ settings: { ...state.settings, entryMode: mode } })),
-
       startDraft: (gameId, roundIndex) => {
         set((state) => {
           const existing = state.draft;
@@ -148,7 +141,7 @@ export const useStore = create<StoreState>()(
           if (existing && existing.gameId === gameId && existing.roundIndex === roundIndex) {
             return state;
           }
-          return { draft: { gameId, roundIndex, values: {}, cursor: 0 } };
+          return { draft: { gameId, roundIndex, values: {} } };
         });
       },
 
@@ -160,29 +153,35 @@ export const useStore = create<StoreState>()(
         );
       },
 
-      setDraftCursor: (cursor) => {
-        set((state) => (state.draft ? { draft: { ...state.draft, cursor } } : state));
-      },
-
       clearDraft: () => set({ draft: null }),
     }),
     {
       name: STORAGE_KEY,
-      version: 2,
+      version: 3,
       partialize: (state) => ({
         games: state.games,
-        settings: state.settings,
         draft: state.draft,
         recentNames: state.recentNames,
       }),
       migrate: (persisted, version) => {
-        const state = persisted as { games?: Record<string, Game> };
+        const state = persisted as {
+          games?: Record<string, Game>;
+          settings?: unknown;
+          draft?: Draft | null;
+        };
 
         // v1 had no game type: everything saved back then was 5 Crowns.
         if (version < 2 && state.games) {
           for (const game of Object.values(state.games)) {
             game.type ??= DEFAULT_GAME_TYPE;
           }
+        }
+
+        // v2 chose between a keypad and a grid on their own screen. Scores are
+        // typed into the table now, so the setting and its cursor are gone.
+        if (version < 3) {
+          delete state.settings;
+          if (state.draft) delete (state.draft as { cursor?: number }).cursor;
         }
 
         return state as never;
@@ -195,10 +194,6 @@ export const useStore = create<StoreState>()(
 
 export function useGame(gameId: string | undefined): Game | undefined {
   return useStore((state) => (gameId ? state.games[gameId] : undefined));
-}
-
-export function useEntryMode(): EntryMode {
-  return useStore((state) => state.settings.entryMode);
 }
 
 /**

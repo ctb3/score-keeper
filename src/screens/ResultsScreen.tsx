@@ -71,6 +71,7 @@ export function ResultsScreen() {
 
         <section className="section">
           <h2 className="eyebrow">Every round · tap a score to fix it</h2>
+          {/* No draft here: a finished game has no round in progress. */}
           <RoundTable game={game} />
         </section>
       </main>

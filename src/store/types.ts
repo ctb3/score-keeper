@@ -32,18 +32,13 @@ export interface Game {
   winnerIds: PlayerId[];
 }
 
-export type EntryMode = 'keypad' | 'grid';
-
-export interface Settings {
-  entryMode: EntryMode;
-}
-
-/** Scores typed but not yet submitted, kept so a refresh mid-entry loses nothing. */
+/**
+ * The round being typed into the table but not yet saved. Persisted, so a
+ * refresh mid-entry loses nothing.
+ */
 export interface Draft {
   gameId: string;
   roundIndex: number;
   /** Raw input strings, so a half-typed "1" survives as "1" and not 1. */
   values: Record<PlayerId, string>;
-  /** Keypad mode only: which player is on screen. */
-  cursor: number;
 }

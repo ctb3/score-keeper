@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { playerColor, totals, wildRank } from '../game/fiveCrowns';
 import { cssVars } from '../lib/style';
 import { useStore } from '../store/gameStore';
+import type { useRoundDraft } from '../store/useRoundDraft';
 import type { Game } from '../store/types';
 
 interface Cell {
@@ -11,16 +12,37 @@ interface Cell {
 }
 
 /**
- * Every round entered so far, always on screen rather than a page away. Tapping
- * a score edits it in place; totals, standings and the rail all recompute from
- * the rounds, so a correction ripples out on its own.
+ * Every round, always on screen. Scores are typed straight into it — the round
+ * in progress is just the last row — and any earlier score is edited in place
+ * by tapping it. Totals, standings and the rail all recompute from the rounds,
+ * so a correction ripples out on its own.
  */
-export function RoundTable({ game }: { game: Game }) {
+export function RoundTable({
+  game,
+  draft,
+  onSave,
+}: {
+  game: Game;
+  draft?: ReturnType<typeof useRoundDraft>;
+  onSave?: () => void;
+}) {
   const editRound = useStore((state) => state.editRound);
   const [editing, setEditing] = useState<Cell | null>(null);
   const [value, setValue] = useState('');
 
-  if (game.rounds.length === 0) return null;
+  const entryInputs = useRef<(HTMLInputElement | null)[]>([]);
+  const entering = draft?.isOpen ?? false;
+
+  // Opening a round puts the cursor in the first player's cell, centered so the
+  // phone keyboard doesn't come up over the row.
+  useEffect(() => {
+    const first = entryInputs.current[0];
+    if (!entering || !first) return;
+    first.focus();
+    first.scrollIntoView({ block: 'center' });
+  }, [entering]);
+
+  if (game.rounds.length === 0 && !entering) return null;
 
   const runningTotals = totals(game);
 
@@ -40,6 +62,18 @@ export function RoundTable({ game }: { game: Game }) {
       });
     }
     setEditing(null);
+  }
+
+  /** Enter walks the row; from the last cell it saves the round. */
+  function advance(index: number) {
+    const next = entryInputs.current[index + 1];
+    if (next) {
+      next.focus();
+      next.select();
+      return;
+    }
+    entryInputs.current[index]?.blur();
+    onSave?.();
   }
 
   return (
@@ -106,6 +140,43 @@ export function RoundTable({ game }: { game: Game }) {
               })}
             </tr>
           ))}
+
+          {entering && draft && (
+            <tr className="htable__entry">
+              <th className="htable__rank" scope="row">
+                {wildRank(draft.roundIndex)}
+              </th>
+              {game.players.map((player, index) => (
+                <td key={player.id} className="htable__cell">
+                  <span className="htable__value" aria-hidden="true">
+                    0
+                  </span>
+                  <input
+                    ref={(element) => {
+                      entryInputs.current[index] = element;
+                    }}
+                    className="htable__input htable__input--entry"
+                    value={draft.values[player.id] ?? ''}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    placeholder="0"
+                    enterKeyHint={index === game.players.length - 1 ? 'done' : 'next'}
+                    aria-label={`${player.name}, the ${wildRank(draft.roundIndex)}s`}
+                    onChange={(event) =>
+                      draft.setValue(player.id, event.target.value.replace(/\D/g, '').slice(0, 4))
+                    }
+                    onFocus={(event) => event.target.select()}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        advance(index);
+                      }
+                    }}
+                  />
+                </td>
+              ))}
+            </tr>
+          )}
         </tbody>
 
         <tfoot>
