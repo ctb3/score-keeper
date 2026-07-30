@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { maxPlausibleScore } from '../game/fiveCrowns';
+import { rulesFor } from '../game/rules';
 import { useStore } from './gameStore';
 import type { Game, PlayerId } from './types';
 
@@ -21,7 +21,7 @@ export function useRoundDraft(game: Game) {
   const isOpen = draft?.gameId === game.id && draft.roundIndex === roundIndex;
   const values = useMemo(() => (isOpen ? draft.values : {}), [isOpen, draft]);
 
-  /** Blank means the player went out — the fast, common case. */
+  /** Blank means zero — going out in 5 Crowns, a blank turn in Monikers. */
   const scores = useMemo(() => {
     const result: Record<PlayerId, number> = {};
     for (const player of game.players) {
@@ -31,10 +31,14 @@ export function useRoundDraft(game: Game) {
     return result;
   }, [game.players, values]);
 
-  const ceiling = maxPlausibleScore(roundIndex);
-  const overCeiling = game.players
-    .filter((player) => (scores[player.id] ?? 0) > ceiling)
-    .map((player) => player.name);
+  // Games with no plausible maximum never query an entry.
+  const ceiling = rulesFor(game.type).ceiling?.max(roundIndex) ?? null;
+  const overCeiling =
+    ceiling === null
+      ? []
+      : game.players
+          .filter((player) => (scores[player.id] ?? 0) > ceiling)
+          .map((player) => player.name);
 
   return {
     isOpen,

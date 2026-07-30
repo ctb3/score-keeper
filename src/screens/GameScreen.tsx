@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 
-import { CardValuesSheet } from '../components/CardValuesSheet';
+import { HelpSheet } from '../components/HelpSheet';
 import { RoundRail } from '../components/RoundRail';
 import { RoundTable } from '../components/RoundTable';
 import { TopBar } from '../components/TopBar';
 import { Trophy } from '../components/Trophy';
-import { handSize, playerColor, rankName, roundDetail, roundTitle, standings } from '../game/fiveCrowns';
+import { TurnTimer } from '../components/TurnTimer';
+import { rulesFor } from '../game/rules';
+import { playerColor } from '../game/scoring';
 import { cssVars } from '../lib/style';
 import { useGame, useStore } from '../store/gameStore';
 import { useRoundDraft } from '../store/useRoundDraft';
@@ -23,13 +25,14 @@ export function GameScreen() {
 }
 
 function GameBody({ game }: { game: Game }) {
+  const rules = rulesFor(game.type);
   const startDraft = useStore((state) => state.startDraft);
   const draft = useRoundDraft(game);
-  const [valuesOpen, setValuesOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [askedToConfirm, setAskedToConfirm] = useState(false);
 
   const round = game.rounds.length;
-  const table = standings(game);
+  const table = rules.standings(game);
   const started = round > 0;
 
   // A score above the ceiling is possible but almost always a typo, so it asks
@@ -48,15 +51,15 @@ function GameBody({ game }: { game: Game }) {
   return (
     <div className="app">
       <TopBar
-        title={roundTitle(round)}
-        subtitle={roundDetail(round)}
+        title={rules.roundTitle(round)}
+        subtitle={rules.roundDetail(round)}
         back="/"
         backLabel="All Games"
         actions={
           <button
             className="btn btn--icon"
-            onClick={() => setValuesOpen(true)}
-            aria-label="Card Values"
+            onClick={() => setHelpOpen(true)}
+            aria-label={rules.help.title}
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <circle cx="10" cy="10" r="7.25" stroke="currentColor" strokeWidth="1.5" />
@@ -75,6 +78,8 @@ function GameBody({ game }: { game: Game }) {
       </TopBar>
 
       <main className="screen">
+        {rules.timer && <TurnTimer />}
+
         <div className="stack">
           {table.map((row, index) => {
             const player = game.players.find((entry) => entry.id === row.playerId);
@@ -98,6 +103,9 @@ function GameBody({ game }: { game: Game }) {
                 <span className="standing__name">
                   <span className="dot" />
                   {row.name}
+                  {player?.members?.length ? (
+                    <span className="standing__members">{player.members.join(', ')}</span>
+                  ) : null}
                 </span>
                 <span className="standing__scores">
                   <span className="standing__delta">
@@ -116,21 +124,19 @@ function GameBody({ game }: { game: Game }) {
 
         {showNotice && (
           <p className="notice">
-            {draft.overCeiling.join(' and ')} scored more than {draft.ceiling} — the most a hand of{' '}
-            {handSize(round)} can hold. Save again to keep it.
+            {draft.overCeiling.join(' and ')} scored more than {draft.ceiling} —{' '}
+            {rules.ceiling?.reason(round)}. Save again to keep it.
           </p>
         )}
 
-        {!started && !draft.isOpen && (
-          <p className="empty">When someone goes out, enter what everyone else still holds.</p>
-        )}
+        {!started && !draft.isOpen && <p className="empty">{rules.emptyHint}</p>}
       </main>
 
       <div className="dock">
         {draft.isOpen ? (
           <>
             <button className="btn btn--primary btn--block" onClick={save}>
-              Save the {rankName(round)}
+              Save {rules.roundName(round)}
             </button>
             <button
               className="btn btn--ghost"
@@ -147,12 +153,12 @@ function GameBody({ game }: { game: Game }) {
             className="btn btn--primary btn--block"
             onClick={() => startDraft(game.id, round)}
           >
-            Enter the {rankName(round)}
+            Enter {rules.roundName(round)}
           </button>
         )}
       </div>
 
-      <CardValuesSheet open={valuesOpen} onClose={() => setValuesOpen(false)} />
+      <HelpSheet help={rules.help} open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );
 }

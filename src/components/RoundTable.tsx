@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { playerColor, totals, wildRank } from '../game/fiveCrowns';
+import { rulesFor } from '../game/rules';
+import { playerColor } from '../game/scoring';
 import { cssVars } from '../lib/style';
 import { useStore } from '../store/gameStore';
 import type { useRoundDraft } from '../store/useRoundDraft';
@@ -26,6 +27,7 @@ export function RoundTable({
   draft?: ReturnType<typeof useRoundDraft>;
   onSave?: () => void;
 }) {
+  const rules = rulesFor(game.type);
   const editRound = useStore((state) => state.editRound);
   const [editing, setEditing] = useState<Cell | null>(null);
   const [value, setValue] = useState('');
@@ -45,14 +47,14 @@ export function RoundTable({
 
   if (game.rounds.length === 0 && !entering) return null;
 
-  const runningTotals = totals(game);
+  const runningTotals = rules.totals(game);
 
   // There is no visible heading, so the table names itself for screen readers
   // and carries the cue that its scores can be edited.
   const caption =
     entering && draft
-      ? `Every round. Typing the ${wildRank(draft.roundIndex)}s — enter moves to the next player.`
-      : 'Every round, by wild rank. Tap a score to correct it.';
+      ? `Every round. Typing ${rules.roundName(draft.roundIndex)} — enter moves to the next ${rules.entity.one.toLowerCase()}.`
+      : 'Every round. Tap a score to correct it.';
 
   function open(cell: Cell, current: number) {
     setEditing(cell);
@@ -91,7 +93,7 @@ export function RoundTable({
         <thead>
           <tr>
             <th className="htable__rank" scope="col">
-              Wild
+              {rules.roundColumnLabel}
             </th>
             {game.players.map((player) => (
               <th key={player.id} scope="col">
@@ -109,7 +111,7 @@ export function RoundTable({
           {game.rounds.map((round, roundIndex) => (
             <tr key={roundIndex}>
               <th className="htable__rank" scope="row">
-                {wildRank(roundIndex)}
+                {rules.roundLabel(roundIndex)}
               </th>
               {game.players.map((player) => {
                 const score = round.scores[player.id] ?? 0;
@@ -132,7 +134,7 @@ export function RoundTable({
                         autoFocus
                         inputMode="numeric"
                         pattern="[0-9]*"
-                        aria-label={`${player.name}, the ${wildRank(roundIndex)}s`}
+                        aria-label={`${player.name}, ${rules.roundName(roundIndex)}`}
                         onChange={(event) =>
                           setValue(event.target.value.replace(/\D/g, '').slice(0, 4))
                         }
@@ -153,7 +155,7 @@ export function RoundTable({
           {entering && draft && (
             <tr className="htable__entry">
               <th className="htable__rank" scope="row">
-                {wildRank(draft.roundIndex)}
+                {rules.roundLabel(draft.roundIndex)}
               </th>
               {game.players.map((player, index) => (
                 <td key={player.id} className="htable__cell">
@@ -170,7 +172,7 @@ export function RoundTable({
                     pattern="[0-9]*"
                     placeholder="0"
                     enterKeyHint={index === game.players.length - 1 ? 'done' : 'next'}
-                    aria-label={`${player.name}, the ${wildRank(draft.roundIndex)}s`}
+                    aria-label={`${player.name}, ${rules.roundName(draft.roundIndex)}`}
                     onChange={(event) =>
                       draft.setValue(player.id, event.target.value.replace(/\D/g, '').slice(0, 4))
                     }

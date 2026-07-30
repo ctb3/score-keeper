@@ -143,6 +143,69 @@ describe('the game type', () => {
     expect(store().games[second!]?.type).toBe('five-crowns');
   });
 
+  it('finishes a Monikers game after three rounds, not eleven', () => {
+    const id = store().createGame(['Red', 'Blue'], 'monikers');
+
+    play(id, [7, 5]);
+    play(id, [4, 6]);
+    expect(store().games[id]?.status).toBe('active');
+
+    play(id, [3, 9]);
+    const game = store().games[id]!;
+    expect(game.rounds).toHaveLength(3);
+    expect(game.status).toBe('finished');
+    // Highest total wins here, so Blue's 20 beats Red's 14.
+    expect(game.winnerIds).toEqual([game.players[1]!.id]);
+
+    // And a fourth round is refused.
+    play(id, [1, 1]);
+    expect(store().games[id]?.rounds).toHaveLength(3);
+  });
+});
+
+describe('teams', () => {
+  beforeEach(reset);
+
+  it('keeps who is on each team, and carries them into a rematch', () => {
+    const id = store().createGame(
+      [
+        { name: 'Red', members: ['Dana', 'Ravi'] },
+        { name: 'Blue', members: ['Mei'] },
+      ],
+      'monikers',
+    );
+
+    const [red, blue] = store().games[id]!.players;
+    expect(red).toMatchObject({ name: 'Red', seat: 0, members: ['Dana', 'Ravi'] });
+    expect(blue).toMatchObject({ name: 'Blue', seat: 1, members: ['Mei'] });
+
+    const again = store().playAgain(id);
+    expect(store().games[again!]?.players[0]?.members).toEqual(['Dana', 'Ravi']);
+  });
+
+  it('drops blank members and leaves a memberless team without the field', () => {
+    const id = store().createGame(
+      [{ name: 'Red', members: ['Dana', '  ', ''] }, { name: 'Blue', members: [] }],
+      'monikers',
+    );
+
+    const [red, blue] = store().games[id]!.players;
+    expect(red?.members).toEqual(['Dana']);
+    expect(blue?.members).toBeUndefined();
+  });
+
+  it('suggests the people, not the team names', () => {
+    store().createGame(
+      [
+        { name: 'Red', members: ['Dana', 'Ravi'] },
+        { name: 'Blue', members: ['Mei'] },
+      ],
+      'monikers',
+    );
+
+    expect(store().recentNames).toEqual(['Dana', 'Ravi', 'Mei']);
+  });
+
   it('migrates a v1 payload: adds the type, drops the entry-mode setting', () => {
     // A v1 payload, as written by the first shipped version.
     const v1 = {

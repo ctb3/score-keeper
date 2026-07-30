@@ -1,4 +1,5 @@
-import type { Game, PlayerId } from '../store/types';
+import type { GameRules } from './rules';
+import { makeScoring } from './scoring';
 
 /**
  * 5 Crowns: eleven rounds. Round n deals n+2 cards, and the rank matching the
@@ -53,8 +54,7 @@ const RANK_NAMES: Partial<Record<Rank, string>> = { J: 'Jacks', Q: 'Queens', K: 
  * round 3 is the one with 5s wild.
  */
 export function rankName(roundIndex: number): string {
-  const rank = wildRank(roundIndex);
-  return RANK_NAMES[rank] ?? `${rank}s`;
+  return RANK_NAMES[wildRank(roundIndex)] ?? `${wildRank(roundIndex)}s`;
 }
 
 /** Headline for a round: "5s wild". */
@@ -79,104 +79,44 @@ export function isValidScore(value: number): boolean {
   return Number.isInteger(value) && value >= 0;
 }
 
-/** The round now being played. Equals TOTAL_ROUNDS once the game is over. */
-export function currentRoundIndex(game: Game): number {
-  return game.rounds.length;
-}
+/* The shared arithmetic, settled for eleven rounds where the low total wins. */
+const scoring = makeScoring({ totalRounds: TOTAL_ROUNDS, direction: 'low' });
 
-export function isComplete(game: Game): boolean {
-  return game.rounds.length >= TOTAL_ROUNDS;
-}
+export const { currentRoundIndex, isComplete, totals, standings, leaderAfterRound, winnerIds } =
+  scoring;
 
-/** Running totals after the first `count` rounds. Defaults to the whole game. */
-export function totals(game: Game, count: number = game.rounds.length): Record<PlayerId, number> {
-  const result: Record<PlayerId, number> = {};
-  for (const player of game.players) result[player.id] = 0;
+export { playerColor } from './scoring';
+export type { Standing } from './scoring';
 
-  for (const round of game.rounds.slice(0, count)) {
-    for (const player of game.players) {
-      result[player.id] = (result[player.id] ?? 0) + (round.scores[player.id] ?? 0);
-    }
-  }
-  return result;
-}
+export const fiveCrowns: GameRules = {
+  ...scoring,
+  id: 'five-crowns',
+  totalRounds: TOTAL_ROUNDS,
+  direction: 'low',
+  entity: { one: 'Player', many: 'Players' },
+  teams: false,
+  timer: false,
 
-export interface Standing {
-  playerId: PlayerId;
-  name: string;
-  seat: number;
-  total: number;
-  /** 1-based; players on the same total share a place. */
-  place: number;
-  /** What this player scored in the most recent round, or null before round 1. */
-  lastDelta: number | null;
-}
+  roundLabel: wildRank,
+  roundName: (roundIndex) => `the ${rankName(roundIndex)}`,
+  roundTitle,
+  roundDetail,
 
-/** Players ordered by total ascending. Equal totals stay in seat order. */
-export function standings(game: Game): Standing[] {
-  const totalByPlayer = totals(game);
-  const lastRound = game.rounds[game.rounds.length - 1];
+  roundColumnLabel: 'Wild',
+  emptyHint: 'When someone goes out, enter what everyone else still holds.',
+  ceiling: {
+    max: maxPlausibleScore,
+    reason: (roundIndex) => `the most a hand of ${handSize(roundIndex)} can hold`,
+  },
 
-  const rows = [...game.players]
-    .map((player) => ({
-      playerId: player.id,
-      name: player.name,
-      seat: player.seat,
-      total: totalByPlayer[player.id] ?? 0,
-      place: 0,
-      lastDelta: lastRound ? (lastRound.scores[player.id] ?? 0) : null,
-    }))
-    .sort((a, b) => a.total - b.total || a.seat - b.seat);
-
-  let place = 0;
-  let previousTotal: number | null = null;
-  rows.forEach((row, index) => {
-    if (row.total !== previousTotal) {
-      place = index + 1;
-      previousTotal = row.total;
-    }
-    row.place = place;
-  });
-
-  return rows;
-}
-
-/**
- * Who was ahead once round `roundIndex` was scored — the color source for that
- * segment of the crown rail. Null if the round has not been played, or if the
- * lead is tied.
- */
-export function leaderAfterRound(game: Game, roundIndex: number): PlayerId | null {
-  if (roundIndex < 0 || roundIndex >= game.rounds.length) return null;
-
-  const totalByPlayer = totals(game, roundIndex + 1);
-  const scores = game.players.map((player) => totalByPlayer[player.id] ?? 0);
-  const best = Math.min(...scores);
-  const leaders = game.players.filter((player) => (totalByPlayer[player.id] ?? 0) === best);
-
-  return leaders.length === 1 && leaders[0] ? leaders[0].id : null;
-}
-
-/** Everyone tied at the lowest total. Empty until all eleven rounds are in. */
-export function winnerIds(game: Game): PlayerId[] {
-  if (!isComplete(game)) return [];
-
-  const totalByPlayer = totals(game);
-  const scores = game.players.map((player) => totalByPlayer[player.id] ?? 0);
-  const best = Math.min(...scores);
-
-  return game.players
-    .filter((player) => (totalByPlayer[player.id] ?? 0) === best)
-    .map((player) => player.id);
-}
-
-/**
- * Identity colors, starting from the deck's suits minus gold, which is reserved
- * for the round in play and the winner. Twelve of them, cycled, so the table can
- * be any size.
- */
-const PLAYER_COLOR_COUNT = 12;
-
-export function playerColor(seat: number): string {
-  return `var(--p-${(seat % PLAYER_COLOR_COUNT) + 1})`;
-}
+  help: {
+    title: 'Card Values',
+    intro: "Count what's left in your hand. Going out scores 0.",
+    layout: 'grid',
+    rows: Object.entries(CARD_VALUES).map(([card, points]) => ({
+      label: card,
+      value: `${points} pts`,
+    })),
+    footnote: 'Wild cards count their printed value — a wild 7 is still 7.',
+  },
+};

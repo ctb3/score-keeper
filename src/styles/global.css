@@ -778,3 +778,188 @@ a {
   font-size: var(--t-sm);
   font-weight: 600;
 }
+
+/* A three-round rail is not a strip of eleven — give the segments room. */
+.rail--short {
+  gap: var(--s-2);
+}
+
+.rail--short .rail__rank {
+  font-size: var(--t-xs);
+}
+
+/* Teams ------------------------------------------------------------------- */
+
+.standing__members {
+  min-width: 0;
+  font-weight: 400;
+  font-size: var(--t-sm);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  /* The team's identity color, so the card matches its dot in the standings. */
+  border-left: 3px solid var(--dot-color, var(--line));
+}
+
+.team__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.team__name {
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  border: none;
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--t-lg);
+  font-stretch: 95%;
+}
+
+.team__members {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* Indented under the dot, so the members read as belonging to the team. */
+  padding-left: calc(0.625rem + var(--s-2));
+}
+
+.team__member {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-radius: var(--r-sm);
+}
+
+.team__member:focus-within {
+  background: var(--surface-2);
+}
+
+.team__memberinput {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0 var(--s-2);
+  border: none;
+  background: transparent;
+  font-size: var(--t-md);
+}
+
+.team__name:focus-visible,
+.team__memberinput:focus-visible {
+  box-shadow: none;
+  outline: none;
+}
+
+.team .btn--icon {
+  min-width: 2.25rem;
+}
+
+.btn--quiet {
+  min-height: 2.25rem;
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+
+/* Turn timer -------------------------------------------------------------- */
+
+.timer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  overflow: hidden;
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+}
+
+/* How much of the minute is left, along the bottom edge — readable at a glance
+   from across the table without competing with the digits. */
+.timer__bar {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  width: var(--timer-left, 100%);
+  background: var(--gold);
+  transition: width 0.1s linear;
+}
+
+.timer--done .timer__bar {
+  width: 100%;
+  background: var(--danger);
+}
+
+.timer__clock {
+  position: relative;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-2xl);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.timer--running .timer__clock {
+  color: var(--gold);
+}
+
+.timer--done .timer__clock {
+  color: var(--danger);
+}
+
+.timer__controls {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.timer .btn--primary {
+  font-size: var(--t-md);
+  min-height: var(--tap);
+}
+
+/* Prose help rows, where the value is a sentence rather than a score. */
+.values--prose {
+  grid-template-columns: 1fr;
+}
+
+.values--prose .values__item {
+  align-items: flex-start;
+  gap: var(--s-1);
+  text-align: left;
+}
+
+.values--prose .values__card {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.values--prose .values__pts {
+  font-size: var(--t-sm);
+}

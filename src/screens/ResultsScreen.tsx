@@ -4,8 +4,9 @@ import { RoundRail } from '../components/RoundRail';
 import { RoundTable } from '../components/RoundTable';
 import { TopBar } from '../components/TopBar';
 import { Trophy } from '../components/Trophy';
-import { playerColor, standings, totals } from '../game/fiveCrowns';
 import { gameName } from '../game/games';
+import { rulesFor, winsBy } from '../game/rules';
+import { playerColor } from '../game/scoring';
 import { cssVars } from '../lib/style';
 import { useGame, useStore } from '../store/gameStore';
 
@@ -18,8 +19,9 @@ export function ResultsScreen() {
   if (!game) return <Navigate to="/" replace />;
   if (game.status !== 'finished') return <Navigate to={`/g/${game.id}`} replace />;
 
-  const table = standings(game);
-  const totalByPlayer = totals(game);
+  const rules = rulesFor(game.type);
+  const table = rules.standings(game);
+  const totalByPlayer = rules.totals(game);
   const winners = game.winnerIds
     .map((id) => game.players.find((player) => player.id === id))
     .filter((player) => player !== undefined);
@@ -33,7 +35,12 @@ export function ResultsScreen() {
 
   return (
     <div className="app">
-      <TopBar title="Final" subtitle={`${gameName(game.type)} · lowest wins`} back="/" backLabel="All Games">
+      <TopBar
+        title="Final"
+        subtitle={`${gameName(game.type)} · ${winsBy(rules)}`}
+        back="/"
+        backLabel="All Games"
+      >
         <RoundRail game={game} />
       </TopBar>
 
@@ -62,6 +69,9 @@ export function ResultsScreen() {
                 <span className="standing__name">
                   <span className="dot" />
                   {row.name}
+                  {player?.members?.length ? (
+                    <span className="standing__members">{player.members.join(', ')}</span>
+                  ) : null}
                 </span>
                 <span className="standing__total">{row.total}</span>
               </div>
@@ -74,7 +84,7 @@ export function ResultsScreen() {
 
       <div className="dock">
         <button className="btn btn--primary btn--block" onClick={again}>
-          Play Again, Same Players
+          Play Again, Same {rules.entity.many}
         </button>
         <Link className="btn btn--ghost" to="/">
           Back to Games

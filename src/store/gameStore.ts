@@ -2,12 +2,21 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-import { TOTAL_ROUNDS, winnerIds } from '../game/fiveCrowns';
 import { DEFAULT_GAME_TYPE, type GameTypeId } from '../game/games';
+import { rulesFor } from '../game/rules';
 import type { Draft, Game, PlayerId } from './types';
 
 const STORAGE_KEY = 'score-keeper/v1';
 const RECENT_NAME_LIMIT = 12;
+
+/**
+ * A roster row on its way into a game: a bare name for a flat roster, or a name
+ * with the people behind it for a team game.
+ */
+export interface RosterEntry {
+  name: string;
+  members?: string[];
+}
 
 function newId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -15,12 +24,13 @@ function newId(): string {
 
 /** Status and winners are never authored — they always follow from the rounds. */
 function settle(game: Game): Game {
-  const finished = game.rounds.length >= TOTAL_ROUNDS;
+  const rules = rulesFor(game.type);
+  const finished = rules.isComplete(game);
   return {
     ...game,
     updatedAt: Date.now(),
     status: finished ? 'finished' : 'active',
-    winnerIds: finished ? winnerIds(game) : [],
+    winnerIds: finished ? rules.winnerIds(game) : [],
   };
 }
 
@@ -31,7 +41,7 @@ interface StoreState {
   /** Names from past games, offered as suggestions when setting up the next one. */
   recentNames: string[];
 
-  createGame: (names: string[], type?: GameTypeId) => string;
+  createGame: (roster: (string | RosterEntry)[], type?: GameTypeId) => string;
   playAgain: (gameId: string) => string | null;
   submitRound: (gameId: string, scores: Record<PlayerId, number>) => void;
   editRound: (gameId: string, roundIndex: number, scores: Record<PlayerId, number>) => void;
@@ -50,7 +60,7 @@ export const useStore = create<StoreState>()(
       draft: null,
       recentNames: [],
 
-      createGame: (names, type = DEFAULT_GAME_TYPE) => {
+      createGame: (roster, type = DEFAULT_GAME_TYPE) => {
         const id = newId();
         const now = Date.now();
         const game: Game = {
@@ -58,19 +68,30 @@ export const useStore = create<StoreState>()(
           type,
           createdAt: now,
           updatedAt: now,
-          players: names.map((name, seat) => ({ id: newId(), name: name.trim(), seat })),
+          players: roster.map((entry, seat) => {
+            const { name, members } = typeof entry === 'string' ? { name: entry } : entry;
+            const people = members?.map((member) => member.trim()).filter(Boolean);
+            return {
+              id: newId(),
+              name: name.trim(),
+              seat,
+              ...(people?.length ? { members: people } : {}),
+            };
+          }),
           rounds: [],
           status: 'active',
           winnerIds: [],
         };
 
+        // Team names are not people, so only the members of a team game are
+        // worth offering back as suggestions.
+        const played = game.players.flatMap((player) => player.members ?? [player.name]);
+
         set((state) => ({
           games: { ...state.games, [id]: game },
           recentNames: [
-            ...game.players.map((player) => player.name),
-            ...state.recentNames.filter(
-              (name) => !game.players.some((player) => player.name === name),
-            ),
+            ...played,
+            ...state.recentNames.filter((name) => !played.includes(name)),
           ].slice(0, RECENT_NAME_LIMIT),
           draft: null,
         }));
@@ -82,7 +103,7 @@ export const useStore = create<StoreState>()(
         const previous = get().games[gameId];
         if (!previous) return null;
         return get().createGame(
-          previous.players.map((player) => player.name),
+          previous.players.map((player) => ({ name: player.name, members: player.members })),
           previous.type,
         );
       },
@@ -90,7 +111,7 @@ export const useStore = create<StoreState>()(
       submitRound: (gameId, scores) => {
         set((state) => {
           const game = state.games[gameId];
-          if (!game || game.rounds.length >= TOTAL_ROUNDS) return state;
+          if (!game || rulesFor(game.type).isComplete(game)) return state;
 
           const next = settle({
             ...game,

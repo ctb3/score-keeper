@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { WILD_RANKS, rankName } from '../game/fiveCrowns';
 import { useStore } from '../store/gameStore';
 import { GameScreen } from './GameScreen';
 
@@ -24,8 +25,12 @@ function renderGame(gameId: string) {
   );
 }
 
-const cell = (name: string, rank: string) =>
-  screen.getByLabelText(`${name}, the ${rank}s`) as HTMLInputElement;
+// Cells are labelled the way the round is spoken, so the Kings row is "the
+// Kings" and not "the Ks" — the same words the dock button uses.
+const cell = (name: string, rank: (typeof WILD_RANKS)[number]) =>
+  screen.getByLabelText(
+    `${name}, the ${rankName(WILD_RANKS.indexOf(rank))}`,
+  ) as HTMLInputElement;
 
 describe('entering a round in the table', () => {
   let gameId = '';

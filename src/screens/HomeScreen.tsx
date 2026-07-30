@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { TrashIcon } from '../components/TrashIcon';
-import { rankName, standings, totals } from '../game/fiveCrowns';
 import { gameName } from '../game/games';
+import { rulesFor } from '../game/rules';
 import { useGameLists, useStore } from '../store/gameStore';
 import type { Game } from '../store/types';
 
@@ -103,9 +103,10 @@ function GameCard({ game }: { game: Game }) {
 
 function describe(game: Game): string {
   const label = gameName(game.type);
+  const rules = rulesFor(game.type);
 
   if (game.status === 'finished') {
-    const totalByPlayer = totals(game);
+    const totalByPlayer = rules.totals(game);
     const winners = game.winnerIds
       .map((id) => game.players.find((player) => player.id === id)?.name)
       .filter(Boolean);
@@ -117,8 +118,8 @@ function describe(game: Game): string {
 
   if (game.rounds.length === 0) return `${label} · not started`;
 
-  const leader = standings(game)[0];
-  return `${label} · on the ${rankName(game.rounds.length)} · ${leader?.name} leads`;
+  const leader = rules.standings(game)[0];
+  return `${label} · on ${rules.roundName(game.rounds.length)} · ${leader?.name} leads`;
 }
 
 /** When the game was started. Recent ones get a word, older ones a date. */

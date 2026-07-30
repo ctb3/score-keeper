@@ -1,6 +1,6 @@
 # score-keeper
 
-App to keep score of different games. First game: **5 Crowns**.
+App to keep score of different games. So far: **5 Crowns** and **Monikers**.
 
 Live at **[score.ctb3.net](https://score.ctb3.net)**. Mobile-first, installable
 as a PWA, works offline, and recovers everything on refresh — including a
@@ -64,6 +64,9 @@ with the dev server.
 
 ## Setting up a roster
 
+Which editor setup shows follows the game's `teams` flag: a flat roster in deal
+order for 5 Crowns, team cards for Monikers.
+
 Enter walks down the seats, and from a named last seat it opens the next one, so
 a whole table is typed in one run without reaching for Add Player. A trailing
 blank seat is dropped when the game starts.
@@ -81,11 +84,21 @@ live layout, so it stays correct if the row size changes.
 The same handle takes **arrow keys** when focused, which is the only way the
 list is orderable without a pointer at all.
 
+Team cards nest instead: a team name, then the people on it, with Enter walking
+down a team the same way. There is no drag, because Monikers has no deal order.
+A team with players but no name of its own is numbered — **Team 2** — rather
+than blocking the start, and a card left entirely empty is dropped.
+
 ## Rounds are named, not numbered
 
 Players call a round by its wild rank — "the 5s", "the Jacks" — and never by its
 number, because round 3 is the one with 5s wild. So the app leads with the rank
 and keeps the count as supporting detail: **5s wild**, `5 cards · round 3 of 11`.
+
+Monikers rounds do have names of their own — **One Word**, `round 2 of 3 · same
+deck` — so the same two lines carry both games. `roundName` is the form that
+reads mid-sentence, and it is what the dock button and the cell labels use:
+"Save the Kings", "Save Round 2".
 
 ## How 5 Crowns scores
 
@@ -99,6 +112,25 @@ Whoever went out has nothing left, so they score 0 — the app treats that as an
 ordinary zero and doesn't ask who it was.
 
 Lowest total after eleven rounds wins.
+
+## How Monikers scores
+
+One deck, three passes. Teams take turns clueing as many cards as they can
+inside a minute, and every card guessed is a point for the clueing team. When
+the deck runs out the round ends, the same cards shuffle back in, and the next
+round makes them harder to give away: **Describe It**, then **One Word**, then
+**Charades**.
+
+Highest total after three rounds wins — the only structural difference from 5
+Crowns, and the whole of what `direction: 'high'` means.
+
+The app scores; it does not deal. There is no digital deck, so it never knows
+how many cards are in play and never queries a round total as implausible. What
+it does bring is the clock: a 60-second turn timer above the standings, counting
+against a deadline rather than a decrementing counter, because a phone that
+locks would otherwise let the minute quietly run long. It buzzes and vibrates at
+zero. The `AudioContext` is opened on the Start tap, since iOS only allows audio
+to begin inside a gesture and there is no gesture left when time is up.
 
 ## Scores are typed into the table
 
@@ -117,22 +149,38 @@ every keystroke.
 | Path | What lives there |
 | --- | --- |
 | `src/game/games.ts` | The registry of playable games, offered in setup. |
-| `src/game/fiveCrowns.ts` | Every rule and derived number. Pure, no React. |
+| `src/game/rules.ts` | `GameRules` — everything a screen needs to know about the game in front of it — and `rulesFor`. |
+| `src/game/scoring.ts` | The arithmetic every game shares, settled by round count and whether low or high wins. |
+| `src/game/fiveCrowns.ts`, `src/game/monikers.ts` | One module per game. Pure, no React. |
 | `src/store/gameStore.ts` | Zustand store persisted to `localStorage` under `score-keeper/v1`. |
 | `src/store/useRoundDraft.ts` | The round being typed but not yet saved. |
-| `src/screens/` | One file per screen. |
-| `src/components/RoundRail.tsx` | The eleven-round rail under the header. |
+| `src/screens/` | One file per screen. `setup/` holds the two roster editors. |
+| `src/components/RoundRail.tsx` | The round rail under the header — one segment per round. |
 | `src/components/RoundTable.tsx` | Every round, always on screen. Entry and editing both live here. |
+| `src/components/TurnTimer.tsx` | The turn clock, for games that play against one. |
 | `src/styles/tokens.css` | Palette, type scale, spacing. Start here to restyle. |
 
 Totals, standings, the current round and the winner are always derived from
 `game.rounds`, never stored. Correcting an old round from the history table
 fixes everything downstream on its own.
 
-## Adding a second game
+## Adding a game
 
-5 Crowns is still the only implementation, but every saved game records its
-`type` and setup already asks which game you're playing. A second entry means a
-sibling of `fiveCrowns.ts` with the same shape, an entry in `GAMES`, and
-whatever setup that game needs — teams with players on them, say, instead of a
-flat roster in deal order.
+No screen and no store action knows a game by name — they all read `GameRules`
+from `rulesFor(game.type)`. So a third game is:
+
+1. A module beside `fiveCrowns.ts` and `monikers.ts` exporting one `GameRules`.
+   Spread `makeScoring({ totalRounds, direction })` into it for the arithmetic,
+   and supply the copy: what the rounds are called, what the roster is called,
+   the help sheet.
+2. An entry in `GAMES`.
+3. Its own rules test, the way `monikers.test.ts` does it.
+
+Two flags on the rules decide the shape of the app around the game: `teams`
+picks the team editor over the flat roster in setup, and `timer` puts the turn
+clock on the game screen. `ceiling` is optional — leave it off and no entry is
+ever queried as a typo.
+
+A team is not a separate type. It reuses `Player`, because a team keeps exactly
+one score per round, which is what a player is; the people on it ride along in
+`Player.members` for display.

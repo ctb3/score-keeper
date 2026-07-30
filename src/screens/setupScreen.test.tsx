@@ -89,6 +89,87 @@ describe('typing the roster', () => {
   });
 });
 
+describe('building teams', () => {
+  beforeEach(renderSetup);
+
+  const pickMonikers = () =>
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'monikers' } });
+
+  const teamName = (n: number) => screen.getByLabelText(`Team ${n} name`) as HTMLInputElement;
+  const member = (team: string, n: number) =>
+    screen.getByLabelText(`Player ${n} on ${team}`) as HTMLInputElement;
+
+  it('swaps the flat roster for team cards', () => {
+    expect(screen.queryByLabelText('Player 1 name')).toBeDefined();
+
+    pickMonikers();
+
+    expect(screen.queryByLabelText('Player 1 name')).toBeNull();
+    expect(teamName(1)).toBeDefined();
+    expect(teamName(2)).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Add Team' })).toBeDefined();
+  });
+
+  it('will not start until two teams have something in them', () => {
+    pickMonikers();
+    const start = screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+    expect(screen.getByText('Name at least two teams to start.')).toBeDefined();
+
+    fireEvent.change(teamName(1), { target: { value: 'Red' } });
+    expect(start.disabled).toBe(true);
+
+    fireEvent.change(teamName(2), { target: { value: 'Blue' } });
+    expect(start.disabled).toBe(false);
+  });
+
+  it('walks down a team on enter, adding a player from the last row', () => {
+    pickMonikers();
+    fireEvent.change(teamName(1), { target: { value: 'Red' } });
+
+    // Enter off the team's name drops into its first player.
+    fireEvent.keyDown(teamName(1), { key: 'Enter' });
+    expect(document.activeElement).toBe(member('Red', 1));
+
+    fireEvent.change(member('Red', 1), { target: { value: 'Dana' } });
+    fireEvent.keyDown(member('Red', 1), { key: 'Enter' });
+
+    expect(member('Red', 2)).toBeDefined();
+    expect(document.activeElement).toBe(member('Red', 2));
+  });
+
+  it('starts a game of teams, each carrying its players', () => {
+    pickMonikers();
+
+    fireEvent.change(teamName(1), { target: { value: 'Red' } });
+    fireEvent.change(member('Red', 1), { target: { value: 'Dana' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add Player' })[0]!);
+    fireEvent.change(member('Red', 2), { target: { value: 'Ravi' } });
+
+    fireEvent.change(teamName(2), { target: { value: 'Blue' } });
+    fireEvent.change(member('Blue', 1), { target: { value: 'Mei' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+
+    const game = Object.values(useStore.getState().games)[0];
+    expect(game?.type).toBe('monikers');
+    expect(game?.players.map((player) => player.name)).toEqual(['Red', 'Blue']);
+    expect(game?.players.map((player) => player.members)).toEqual([['Dana', 'Ravi'], ['Mei']]);
+    expect(screen.getByText('game screen')).toBeDefined();
+  });
+
+  it('numbers a team that was given players but no name', () => {
+    pickMonikers();
+    fireEvent.change(member('Team 1', 1), { target: { value: 'Dana' } });
+    fireEvent.change(member('Team 2', 1), { target: { value: 'Mei' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+
+    const game = Object.values(useStore.getState().games)[0];
+    expect(game?.players.map((player) => player.name)).toEqual(['Team 1', 'Team 2']);
+  });
+});
+
 /**
  * The drag itself needs real layout — jsdom reports every element at 0x0, so
  * seatIndexAt can't resolve a row. Dragging is verified in the browser; these
